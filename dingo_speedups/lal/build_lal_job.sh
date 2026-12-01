@@ -27,19 +27,25 @@ step "Environment"
 tar -xzf "$ENV_TARBALL" -C "$HERE/env"
 set +u  # the activation scripts read unset variables
 source "$HERE/env/bin/activate"
-conda-unpack
-source "$HERE/env/bin/deactivate"
-source "$HERE/env/bin/activate"  # again, with the paths conda-unpack fixed
 set -u
+conda-unpack
+# Activated once (deactivating and activating again lost env/bin from PATH, 1 December), and
+# env/bin first whatever the activation did: The node's own tools must not stand in.
+export PATH="$HERE/env/bin:$PATH"
+export PKG_CONFIG_PATH="$HERE/env/lib/pkgconfig:$HERE/env/share/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+for tool in python swig git make autoreconf automake libtoolize pkg-config; do
+    [[ "$(command -v "$tool" || true)" == "$HERE/env/bin/"* ]] || { echo "ERROR: $tool is not the environment's: $(command -v "$tool" || echo missing)" >&2; exit 1; }
+done
 echo "Host: $(hostname), Python: $(command -v python), compiler: ${CC:-cc}, $(swig -version | grep -i 'SWIG Version')"
 
 step "LALSuite $TAG with the patch"
 tar -xzf "$LALSUITE_TARBALL" -C "$HERE"
 cd "$HERE/lalsuite"
 [[ "$(git describe --tags --exact-match HEAD)" == "$TAG" ]] || { echo "ERROR: lalsuite/ is not at $TAG" >&2; exit 1; }
+# The clone's LFS files differ from git's view here (no git-lfs), so show the patch, not git diff.
+git apply --stat "$HERE/xphm_multiphase.patch"
 git apply --check "$HERE/xphm_multiphase.patch"
 git apply "$HERE/xphm_multiphase.patch"
-git diff --stat
 
 step "Configure (LAL and LALSimulation only, Python bindings)"
 ./00boot

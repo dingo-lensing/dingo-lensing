@@ -525,7 +525,7 @@ class TestJobSelection(TempCase):
     def test_the_launcher_hands_on_its_jobs_and_the_pr_checks_name_real_ones(self):
         self.assertIn('${XPHM_JOBS:+--jobs "$XPHM_JOBS"}', (LAL / "launch_xphm_tests.sh").read_text(encoding="utf-8"))
         text = (LAL / "launch_pr_checks.sh").read_text(encoding="utf-8")
-        selection = text.split("XPHM_JOBS=", 1)[1].split()[0].strip('"').split(",")
+        selection = text.split('XPHM_JOBS="${XPHM_JOBS:-', 1)[1].split("}", 1)[0].split(",")
         self.assertEqual(sorted(selection), sorted(["stress", "suite_upstream", "suite_release", "suite_patched"]))
         self.assertLessEqual(set(selection), set(jobs.JOBS))
 

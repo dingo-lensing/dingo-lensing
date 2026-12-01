@@ -20,7 +20,8 @@
 # Settings, from the environment: PR_BRANCH (default origin/kailib-xphm-multiphase-v2), UPSTREAM
 # (default e98924df, upstream main under the PR branch), LAL_TAG (default lalsuite-v8.0.2),
 # SAMPLES (default ~/dingo-speedups-runs/xphm_args/xphm_args.npz), PRIORITY (default 200), RUNS
-# (default ~/dingo-speedups-runs/xphm); LALBUILD and the rest in ../common.sh.
+# (default ~/dingo-speedups-runs/xphm), XPHM_JOBS (default the four above; e.g. XPHM_JOBS=
+# suite_patched tries the DAG out on one short job); LALBUILD and the rest in ../common.sh.
 set -euo pipefail
 
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../common.sh"
@@ -31,7 +32,7 @@ LAL_TAG="${LAL_TAG:-lalsuite-v8.0.2}"
 SAMPLES="${SAMPLES:-$HOME/dingo-speedups-runs/xphm_args/xphm_args.npz}"
 PRIORITY="${PRIORITY:-200}"
 RUNS="${RUNS:-$HOME/dingo-speedups-runs/xphm}"
-XPHM_JOBS="stress,suite_upstream,suite_release,suite_patched"
+XPHM_JOBS="${XPHM_JOBS:-stress,suite_upstream,suite_release,suite_patched}"
 EX3="$HOME/dingo_lensing_tutorial/materials/ex3_dingo_lensing_application"
 # Not used by these jobs, but part of every run's inputs (make_xphm_jobs.py checks they exist).
 MODEL="${MODEL:-$EX3/models/model_nonlensed.pt}"
