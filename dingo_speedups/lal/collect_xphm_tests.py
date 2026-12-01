@@ -9,7 +9,10 @@ shows up as a problem, and running this again later picks it up.
 The verdict needs: Every job finished; on both ladders, every setup ran on the route it should,
 and the comparisons that must agree do; the stress test found no failures and lost no chunks to a
 crash; and the DINGO suite fails only where upstream main does, with the same outcomes on both LALs
-but for the one test that needs the patched LAL. Timings are reported, not judged.
+but for the one test that needs the patched LAL. A launch_pr_checks.sh run also has its build job
+(the patch's LALSimulation test passes, check_multiphase.py finds every case as it should be, the
+LAL tarball was made) and its pre-flight job (every pre-flight passed). Timings are reported, not
+judged.
 
 The time per injection comes from the full job's script times plus the job start-up and input
 transfer the 2.1 run measured, times 32 cores and two models.
@@ -237,9 +240,78 @@ def add_speedups(job: dict) -> None:
             setup["per_sample_speedup"] = reference["per_sample_seconds"] / setup["per_sample_seconds"]
 
 
-def judge(jobs: Dict[str, dict], suites: Optional[dict]) -> List[str]:
+def copy_reports(source: Path, target: Path) -> None:
+    """The small reports under source, at the same places under target."""
+    for path in source.rglob("*"):
+        if path.is_file() and path.suffix in (".json", ".xml", ".txt"):
+            destination = target / path.relative_to(source)
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(path, destination)
+
+
+def collect_build(run_dir: Path, destination: Path) -> Optional[dict]:
+    """The build job of a launch_pr_checks.sh run, if the run has one: Its reports, and what they say."""
+    job_dir = run_dir / "build"
+    if not job_dir.is_dir():
+        return None
+    out = job_dir / "out"
+    target = destination / "build"
+    target.mkdir(parents=True, exist_ok=True)
+    if out.is_dir():
+        copy_reports(out, target)
+    for file_name in ("job.out", "job.err"):
+        if (job_dir / file_name).is_file():
+            (target / f"{file_name}_tail.txt").write_text(tail(job_dir / file_name), encoding="utf-8")
+    built = {}
+    if (out / "BUILT.txt").is_file():
+        for line in (out / "BUILT.txt").read_text(encoding="utf-8").splitlines():
+            key, _, value = line.partition(" ")
+            built[key] = value
+    tests = junit_outcomes(out / "lal_test.xml") if (out / "lal_test.xml").is_file() else None
+    check = read_json(out / "check_multiphase.json")
+    pack = read_json(out / "lal_pack.json")
+    return {
+        "condor": condor_record(job_dir / "job.log"),
+        "host": built.get("host"),
+        "tag": built.get("tag"),
+        "patch": built.get("patch_sha256", "")[:10] or None,
+        "lal_test": outcome_counts(tests) if tests is not None else None,
+        "lal_test_failures": sorted(test for test, outcome in (tests or {}).items() if outcome in ("failed", "error")),
+        "check_ok": None if check is None else bool(check.get("ok")),
+        "fd_speedup": ((check or {}).get("fd_level") or {}).get("speedup_nine_phases"),
+        "tarball": (pack or {}).get("path")
+    }
+
+
+def collect_preflights(run_dir: Path, destination: Path) -> Optional[dict]:
+    """The pre-flight job of a launch_pr_checks.sh run, if the run has one."""
+    job_dir = run_dir / "preflights"
+    if not job_dir.is_dir():
+        return None
+    results = job_dir / "results"
+    if results.is_dir():
+        copy_reports(results, destination / "preflights")
+    summary = read_json(results / "summary.json")
+    return {"condor": condor_record(job_dir / "job.log"), "finished": summary is not None, **(summary or {})}
+
+
+def judge(jobs: Dict[str, dict], suites: Optional[dict], build: Optional[dict] = None, preflights: Optional[dict] = None) -> List[str]:
     """Everything that keeps the test from passing."""
     problems = []
+    if build is not None:
+        if build["tarball"] is None:
+            problems.append("build: No LAL tarball; see build/job.out_tail.txt")
+        if build["lal_test"] is None:
+            problems.append("build: No report of the patch's LALSimulation test")
+        elif build["lal_test_failures"]:
+            problems.append(f"build: The LALSimulation test fails: {build['lal_test_failures']}")
+        if build["check_ok"] is not True:
+            problems.append("build: check_multiphase.py " + ("did not run" if build["check_ok"] is None else "found cases that disagree"))
+    if preflights is not None:
+        if not preflights["finished"]:
+            problems.append("preflights: Not finished")
+        elif preflights.get("failed"):
+            problems.append(f"preflights: Failed: {preflights['failed']}")
     for name, job in jobs.items():
         if not job.get("finished"):
             problems.append(f"{name}: Not finished")
@@ -304,6 +376,17 @@ def render_ladder(name: str, job: dict) -> List[str]:
 def render(summary: dict) -> str:
     jobs = summary["jobs"]
     lines = [f"End-to-end test of the multi-phase XPHM route, run {summary['run']}", ""]
+    build = summary.get("build")
+    if build:
+        check = {True: "ok", False: "NOT ok", None: "not run"}[build["check_ok"]]
+        speedup = (build.get("fd_speedup") or {}).get("median")
+        speedup_text = f", one call against nine SimInspiralFD calls {speedup:.1f}x (median)" if speedup else ""
+        lines.append(f"build on {build.get('host')}: {build.get('tag')} with patch {build.get('patch')}; LALSimulation test {build.get('lal_test')}; check_multiphase.py {check}{speedup_text}")
+    preflights = summary.get("preflights")
+    if preflights:
+        lines.append(f"pre-flights: exit codes {preflights.get('exit_codes')}" if preflights["finished"] else "pre-flights: Not finished")
+    if build or preflights:
+        lines.append("")
     for name in LADDERS:
         if name in jobs:
             lines += render_ladder(name, jobs[name]) + [""]
@@ -363,6 +446,9 @@ def summarise(run_dir: Path, destination: Path, job_names: List[str]) -> dict:
     full_tasks = jobs.get("full", {}).get("tasks", {})
     totals = [full_tasks.get(task, {}).get("setup", {}).get("total_seconds") for task in ("full_upstream_release", "full_combined_patched_one")]
     summary = {"run": run_dir.name, "jobs": jobs, "suites": suites}
+    for name, collected in (("build", collect_build(run_dir, destination)), ("preflights", collect_preflights(run_dir, destination))):
+        if collected is not None:
+            summary[name] = collected
     if all(totals):
         summary["injection_cost"] = injection_cost(*totals)
     speedups = {}
@@ -373,7 +459,7 @@ def summarise(run_dir: Path, destination: Path, job_names: List[str]) -> dict:
                 speedups[name] = speedup
     if speedups:
         summary["injection_cost_on_2_1"] = {name: injection_cost_on_baseline(speedup) for name, speedup in speedups.items()}
-    summary["problems"] = judge(jobs, suites)
+    summary["problems"] = judge(jobs, suites, summary.get("build"), summary.get("preflights"))
     return summary
 
 
