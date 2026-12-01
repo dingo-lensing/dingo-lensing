@@ -130,17 +130,24 @@ def outcome_counts(outcomes: Dict[str, str]) -> Dict[str, int]:
     return counts
 
 
-def suite_comparison(release: Dict[str, str], patched: Dict[str, str]) -> dict:
-    """Which tests fail beyond the known ones, and which tests differ between the two LALs."""
+def suite_comparison(release: Dict[str, str], patched: Dict[str, str], upstream: Optional[Dict[str, str]] = None) -> dict:
+    """Which tests fail beyond the expected ones, and which tests differ between the two LALs. The
+    expected failures are upstream's, from its own suite on the release LAL where one ran, and
+    otherwise the known ones."""
+    def failing(outcomes):
+        return {test for test, outcome in outcomes.items() if outcome in ("failed", "error")}
+
+    expected = KNOWN_FAILURES if upstream is None else failing(upstream)
+
     def unexpected(outcomes):
-        return sorted(test for test, outcome in outcomes.items() if outcome in ("failed", "error") and test not in KNOWN_FAILURES)
+        return sorted(failing(outcomes) - expected)
 
     differing = {
         test: [release.get(test), patched.get(test)]
         for test in sorted(set(release) | set(patched))
         if release.get(test) != patched.get(test) and test not in NEEDS_PATCHED_LAL
     }
-    return {
+    comparison = {
         "release": outcome_counts(release),
         "patched": outcome_counts(patched),
         "unexpected_failures_release": unexpected(release),
@@ -148,6 +155,10 @@ def suite_comparison(release: Dict[str, str], patched: Dict[str, str]) -> dict:
         "differing": differing,
         "patched_lal_test": {test: patched.get(test) for test in NEEDS_PATCHED_LAL}
     }
+    if upstream is not None:
+        comparison["upstream"] = outcome_counts(upstream)
+        comparison["upstream_failures"] = sorted(failing(upstream))
+    return comparison
 
 
 def injection_cost(reference_seconds: float, new_seconds: float) -> dict:
@@ -329,7 +340,10 @@ def render(summary: dict) -> str:
         lines.append("")
     suites = summary.get("suites")
     if suites:
-        lines.append(f"DINGO suite: Release {suites['release']}; patched {suites['patched']}; differing {len(suites['differing'])}")
+        upstream_text = f"Upstream {suites['upstream']}; release" if "upstream" in suites else "Release"
+        lines.append(f"DINGO suite: {upstream_text} {suites['release']}; patched {suites['patched']}; differing {len(suites['differing'])}")
+        if suites.get("upstream_failures"):
+            lines.append(f"  failing on upstream too: {', '.join(suites['upstream_failures'])}")
         lines.append("")
     problems = summary["problems"]
     lines.append("PASS" if not problems else f"NOT PASSED, {len(problems)} problems:")
@@ -341,10 +355,11 @@ def summarise(run_dir: Path, destination: Path, job_names: List[str]) -> dict:
     jobs = {job: collect_job(run_dir, destination, job) for job in job_names}
     for job in jobs.values():
         add_speedups(job)
-    junits = [run_dir / job / "out" / job / "junit.xml" for job in ("suite_release", "suite_patched")]
+    junits = {job: run_dir / job / "out" / job / "junit.xml" for job in ("suite_release", "suite_patched", "suite_upstream")}
     suites = None
-    if all(path.is_file() for path in junits):
-        suites = suite_comparison(junit_outcomes(junits[0]), junit_outcomes(junits[1]))
+    if junits["suite_release"].is_file() and junits["suite_patched"].is_file():
+        upstream = junit_outcomes(junits["suite_upstream"]) if junits["suite_upstream"].is_file() else None
+        suites = suite_comparison(junit_outcomes(junits["suite_release"]), junit_outcomes(junits["suite_patched"]), upstream)
     full_tasks = jobs.get("full", {}).get("tasks", {})
     totals = [full_tasks.get(task, {}).get("setup", {}).get("total_seconds") for task in ("full_upstream_release", "full_combined_patched_one")]
     summary = {"run": run_dir.name, "jobs": jobs, "suites": suites}

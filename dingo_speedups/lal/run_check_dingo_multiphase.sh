@@ -6,16 +6,15 @@
 #
 #     bash ~/dingo-lensing-sync/dingo_speedups/lal/run_check_dingo_multiphase.sh [DINGO_COMMIT]
 #
-# DINGO_COMMIT defaults to the fork's kailib-xphm-multiphase branch (fetch it first). Settings,
-# from the environment: LALBUILD (default ~/dingo-speedups-lal); NUM_SAMPLES (default 50);
+# DINGO_COMMIT defaults to the fork's kailib-xphm-multiphase-v2 branch (fetch it first). Settings,
+# from the environment: LALBUILD (default in ../common.sh); NUM_SAMPLES (default 50);
 # PROPOSAL and EVENT_DATA as in ../bench/run_xphm_profile.sh; the rest in ../common.sh.
 set -euo pipefail
 
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../common.sh"
-LALBUILD="${LALBUILD:-$HOME/dingo-speedups-lal}"
 ENV="$LALBUILD/env"
 LAL_SITE="$ENV/lib/python3.13/site-packages"
-COMMIT="${1:-$(git -C "$DINGO_REPO" rev-parse origin/kailib-xphm-multiphase)}"
+COMMIT="${1:-$(git -C "$DINGO_REPO" rev-parse origin/kailib-xphm-multiphase-v2)}"
 EX3="${EX3:-$HOME/dingo_lensing_tutorial/materials/ex3_dingo_lensing_application}"
 PROPOSAL="${PROPOSAL:-$HOME/dingo-speedups-runs/baseline/20261027T070059Z/out/network_samples.hdf5}"
 EVENT_DATA="${EVENT_DATA:-$EX3/dingo_EXP2_nonlensed/data/label_data0_1384782888-63_generation_event_data.hdf5}"

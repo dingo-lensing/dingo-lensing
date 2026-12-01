@@ -1,8 +1,8 @@
 diff --git a/lalsimulation/lib/LALSimIMR.h b/lalsimulation/lib/LALSimIMR.h
-index 94a4a31..1d0e011 100644
+index 6ce386c..b6cd2b3 100644
 --- a/lalsimulation/lib/LALSimIMR.h
 +++ b/lalsimulation/lib/LALSimIMR.h
-@@ -862,6 +862,27 @@ int XLALSimIMRPhenomXPHM(
+@@ -861,6 +861,27 @@ int XLALSimIMRPhenomXPHM(
    LALDict *lalParams                          /**< LAL Dictionary struct */
  );
  
@@ -31,10 +31,10 @@ index 94a4a31..1d0e011 100644
  COMPLEX16FrequencySeries **hptilde,         /**< [out] Frequency-domain waveform h+ */
  COMPLEX16FrequencySeries **hctilde,         /**< [out] Frequency-domain waveform hx */
 diff --git a/lalsimulation/lib/LALSimIMRPhenomXPHM.c b/lalsimulation/lib/LALSimIMRPhenomXPHM.c
-index fa9a393..c2197a3 100644
+index 8f69d3d..3e16418 100644
 --- a/lalsimulation/lib/LALSimIMRPhenomXPHM.c
 +++ b/lalsimulation/lib/LALSimIMRPhenomXPHM.c
-@@ -27,6 +27,8 @@
+@@ -25,6 +25,8 @@
  #include <lal/LALDatatypes.h>
  #include <lal/LALStdlib.h>
  #include <lal/XLALError.h>
@@ -43,7 +43,7 @@ index fa9a393..c2197a3 100644
  
  #include <stdbool.h>
  #include <stdio.h>
-@@ -3870,3 +3872,832 @@ INT4 XLALSimIMRPhenomXPHMMultibandingGrid(
+@@ -3890,3 +3892,816 @@ INT4 XLALSimIMRPhenomXPHMMultibandingGrid(
  
  /* @} */
  /* @} */
@@ -60,13 +60,13 @@ index fa9a393..c2197a3 100644
 +  reference phases in one call.
 +
 +  In the default configuration (MSA Euler angles with multibanding, no PNR, twisting up
-+  IMRPhenomXHM) the reference phase enters only through constants of the precession: the
-+  offset of the Euler angle alpha, the spherical harmonics Y_lm(thetaJN, 0) and the
-+  polarization angle zeta. The non-precessing modes, the Euler angles epsilon and beta and
-+  the frequency dependence of alpha are the same at every phase. They are computed once, and
-+  the twisting up of IMRPhenomXPHMTwistUp is split into sums that do not depend on the phase
-+  (U_lm and V_lm below) and the constants that do. The result agrees with one
-+  XLALSimIMRPhenomXPHM call per phase to round-off.
++  IMRPhenomXHM, no NonGRAmp21 or NonGRAmp33) the reference phase enters only through
++  constants of the precession: the offset of the Euler angle alpha, the spherical harmonics
++  Y_lm(thetaJN, 0) and the polarization angle zeta. The non-precessing modes, the Euler
++  angles epsilon and beta and the frequency dependence of alpha are the same at every phase.
++  They are computed once, and the twisting up of IMRPhenomXPHMTwistUp is split into sums
++  that do not depend on the phase (U_lm and V_lm below) and the constants that do. The
++  result agrees with one XLALSimIMRPhenomXPHM call per phase to round-off.
 +
 +  Every other configuration, and any case in which a quantity shared here turns out to
 +  depend on the phase, falls back to one XLALSimIMRPhenomXPHM call per phase.
@@ -234,6 +234,8 @@ index fa9a393..c2197a3 100644
 +    if (pPrec[p]->IMRPhenomXPNRUseTunedAngles || pPrec[p]->IMRPhenomXAntisymmetricWaveform) return 0;
 +    if (pWF[p]->IMRPhenomXReturnCoPrec == 1 || pWF[p]->APPLY_PNR_DEVIATIONS) return 0;
 +    if (XLALSimInspiralWaveformParamsLookupPhenomXPHMTwistPhenomHM(lalParams_aux[p]) != 0) return 0;
++    /* IMRPhenomXPHMTwistUp scales the (2,1) and (3,3) contributions by these; the shared sums do not. */
++    if (XLALSimInspiralWaveformParamsLookupNonGRAmp21(lalParams_aux[p]) != 0.0 || XLALSimInspiralWaveformParamsLookupNonGRAmp33(lalParams_aux[p]) != 0.0) return 0;
 +  }
 +
 +  const REAL8 v_ref = cbrt(pWF[0]->piM * pWF[0]->fRef);
@@ -288,10 +290,9 @@ index fa9a393..c2197a3 100644
 +    h_x = i sum_lm U_lm exp(-i m dalpha) Y_lm - V_lm exp(i m dalpha) conj(Y_lm),
 +  which are then rotated by 2 zeta as in IMRPhenomXPHM_hplushcross.
 +
-+  For tests only, complexQ = 1 makes the steps of the Euler angles between coarse frequencies
-+  complex, as in the multibanding of the non-precessing modes; IMRPhenomXPHM_hplushcross keeps
-+  only their real parts (Qalpha, Qepsilon and Qbetah are REAL8 there), which complexQ = 0
-+  reproduces.
++  The Euler angles are stepped between coarse frequencies exactly as in
++  IMRPhenomXPHM_hplushcross, including its REAL8 Qalpha, Qepsilon and Qbetah, so that the
++  two agree.
 +*/
 +static int IMRPhenomXPHMMultiPhase_hplushcross(
 +  COMPLEX16VectorSequence **hptilde,    /**< [out] h+, one row per phase */
@@ -299,8 +300,7 @@ index fa9a393..c2197a3 100644
 +  IMRPhenomXWaveformStruct **pWFs,      /**< IMRPhenomX Waveform Structs, one per phase */
 +  IMRPhenomXPrecessionStruct **pPrecs,  /**< IMRPhenomXP Precession Structs, one per phase */
 +  LALDict *lalParams,                   /**< Auxiliary LAL dictionary of the first phase */
-+  UINT4 nphase,                         /**< Number of phases */
-+  INT4 complexQ                         /**< 1 for complex steps of the Euler angles (tests only) */
++  UINT4 nphase                          /**< Number of phases */
 +)
 +{
 +  IMRPhenomXWaveformStruct *pWF = pWFs[0];
@@ -488,26 +488,11 @@ index fa9a393..c2197a3 100644
 +          ratio = floor_ratio;
 +        }
 +
-+        if (complexQ)
-+        {
-+          const COMPLEX16 Qalpha_c   = cexp(I*evaldMf*Omega_alpha);
-+          const COMPLEX16 Qepsilon_c = cexp(I*evaldMf*Omega_epsilon);
-+          const COMPLEX16 Qbetah_c   = cexp(I*evaldMf*Omega_betah);
-+          for(UINT4 kk = 1; kk < ratio && fine_count < iStop; kk++){
-+            cexp_i_alpha[fine_count]   = Qalpha_c*cexp_i_alpha[fine_count-1];
-+            cexp_i_epsilon[fine_count] = Qepsilon_c*cexp_i_epsilon[fine_count-1];
-+            cexp_i_betah[fine_count]   = Qbetah_c*cexp_i_betah[fine_count-1];
-+            fine_count++;
-+          }
-+        }
-+        else
-+        {
-+          for(UINT4 kk = 1; kk < ratio && fine_count < iStop; kk++){
-+            cexp_i_alpha[fine_count]   = Qalpha*cexp_i_alpha[fine_count-1];
-+            cexp_i_epsilon[fine_count] = Qepsilon*cexp_i_epsilon[fine_count-1];
-+            cexp_i_betah[fine_count]   = Qbetah*cexp_i_betah[fine_count-1];
-+            fine_count++;
-+          }
++        for(UINT4 kk = 1; kk < ratio && fine_count < iStop; kk++){
++          cexp_i_alpha[fine_count]   = Qalpha*cexp_i_alpha[fine_count-1];
++          cexp_i_epsilon[fine_count] = Qepsilon*cexp_i_epsilon[fine_count-1];
++          cexp_i_betah[fine_count]   = Qbetah*cexp_i_betah[fine_count-1];
++          fine_count++;
 +        }
 +      }
 +
@@ -845,8 +830,7 @@ index fa9a393..c2197a3 100644
 +  INT4 shareable = (status == XLAL_SUCCESS) && IMRPhenomXPHMMultiPhase_Shareable(pWF, pPrec, lalParams_aux, nphase);
 +  if (shareable)
 +  {
-+    const INT4 complexQ = (lalParams != NULL && XLALDictContains(lalParams, "MultiPhaseComplexQ")) ? XLALDictLookupINT4Value(lalParams, "MultiPhaseComplexQ") : 0;
-+    status = IMRPhenomXPHMMultiPhase_hplushcross(hptilde, hctilde, pWF, pPrec, lalParams_aux[0], nphase, complexQ);
++    status = IMRPhenomXPHMMultiPhase_hplushcross(hptilde, hctilde, pWF, pPrec, lalParams_aux[0], nphase);
 +  }
 +
 +  for (UINT4 p = 0; p < nphase; p++)
@@ -877,10 +861,10 @@ index fa9a393..c2197a3 100644
 +  return XLAL_SUCCESS;
 +}
 diff --git a/lalsimulation/lib/LALSimInspiral.c b/lalsimulation/lib/LALSimInspiral.c
-index f30d351..89b30a2 100644
+index 44177cb..7fa5a62 100644
 --- a/lalsimulation/lib/LALSimInspiral.c
 +++ b/lalsimulation/lib/LALSimInspiral.c
-@@ -34,6 +34,7 @@
+@@ -32,6 +32,7 @@
  #include <lal/LALStdlib.h>
  #include <lal/LALString.h>
  #include <lal/Sequence.h>
@@ -888,7 +872,7 @@ index f30d351..89b30a2 100644
  #include <lal/TimeSeries.h>
  #include <lal/FrequencySeries.h>
  #include <lal/TimeFreqFFT.h>
-@@ -1399,6 +1400,254 @@ int XLALSimInspiralFD(
+@@ -1397,6 +1398,254 @@ int XLALSimInspiralFD(
      return ret;
  }
  
@@ -1144,10 +1128,10 @@ index f30d351..89b30a2 100644
   * @deprecated Use XLALSimInspiralChooseTDWaveform() instead
   *
 diff --git a/lalsimulation/lib/LALSimInspiral.h b/lalsimulation/lib/LALSimInspiral.h
-index 2954016..74c954b 100644
+index 6ec55c0..d466d71 100644
 --- a/lalsimulation/lib/LALSimInspiral.h
 +++ b/lalsimulation/lib/LALSimInspiral.h
-@@ -563,6 +563,7 @@ int XLALSimInspiralPolarizationsFromChooseFDModes(COMPLEX16FrequencySeries **hpt
+@@ -562,6 +562,7 @@ int XLALSimInspiralPolarizationsFromChooseFDModes(COMPLEX16FrequencySeries **hpt
  int XLALSimInspiralTD(REAL8TimeSeries **hplus, REAL8TimeSeries **hcross, REAL8 m1, REAL8 m2, REAL8 S1x, REAL8 S1y, REAL8 S1z, REAL8 S2x, REAL8 S2y, REAL8 S2z, REAL8 distance, REAL8 inclination, REAL8 phiRef, REAL8 longAscNodes, REAL8 eccentricity, REAL8 meanPerAno, REAL8 deltaT, REAL8 f_min, REAL8 f_ref, LALDict *LALparams, Approximant approximant);
  SphHarmTimeSeries * XLALSimInspiralTDModesFromPolarizations(REAL8 m1, REAL8 m2, REAL8 S1x, REAL8 S1y, REAL8 S1z, REAL8 S2x, REAL8 S2y, REAL8 S2z, REAL8 distance, REAL8 phiRef, REAL8 longAscNodes, REAL8 eccentricity, REAL8 meanPerAno, REAL8 deltaT, REAL8 f_min, REAL8 f_ref, LALDict *LALparams, Approximant approximant);
  int XLALSimInspiralFD(COMPLEX16FrequencySeries **hptilde, COMPLEX16FrequencySeries **hctilde, REAL8 m1, REAL8 m2, REAL8 S1x, REAL8 S1y, REAL8 S1z, REAL8 S2x, REAL8 S2y, REAL8 S2z, REAL8 distance, REAL8 inclination, REAL8 phiRef, REAL8 longAscNodes, REAL8 eccentricity, REAL8 meanPerAno, REAL8 deltaF, REAL8 f_min, REAL8 f_max, REAL8 f_ref, LALDict *LALparams, Approximant approximant);
@@ -1155,3 +1139,175 @@ index 2954016..74c954b 100644
  int XLALSimInspiralChooseWaveform(REAL8TimeSeries **hplus, REAL8TimeSeries **hcross, const REAL8 m1, const REAL8 m2, const REAL8 s1x, const REAL8 s1y, const REAL8 s1z, const REAL8 s2x, const REAL8 s2y, const REAL8 s2z, const REAL8 inclination, const REAL8 phiRef, const REAL8 distance, const REAL8 longAscNodes, const REAL8 eccentricity, const REAL8 meanPerAno, const REAL8 deltaT, const REAL8 f_min, const REAL8 f_ref, LALDict *LALpars, const Approximant approximant);
  /* DEPRECATED */
  
+diff --git a/lalsimulation/test/python/Makefile.am b/lalsimulation/test/python/Makefile.am
+index 339695d..8900cba 100644
+--- a/lalsimulation/test/python/Makefile.am
++++ b/lalsimulation/test/python/Makefile.am
+@@ -28,6 +28,7 @@ test_scripts += \
+ 	test_IMRPhenomXP_NRTidalv3.py \
+ 	test_SEOBNRv5_ROM_NRTidalv3.py \
+ 	test_ecc_spin_evol.py \
++	test_phenomxphm_multiphase.py \
+ 	$(END_OF_LIST)
+ 
+ EXTRA_DIST += \
+diff --git a/lalsimulation/test/python/test_phenomxphm_multiphase.py b/lalsimulation/test/python/test_phenomxphm_multiphase.py
+new file mode 100644
+index 0000000..9cacc66
+--- /dev/null
++++ b/lalsimulation/test/python/test_phenomxphm_multiphase.py
+@@ -0,0 +1,154 @@
++#
++# Copyright (C) 2026 Kaili Doney
++#
++# This program is free software: you can redistribute it and/or modify
++# it under the terms of the GNU General Public License as published by
++# the Free Software Foundation, either version 3 of the License, or
++# (at your option) any later version.
++#
++# This program is distributed in the hope that it will be useful,
++# but WITHOUT ANY WARRANTY; without even the implied warranty of
++# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++# GNU General Public License for more details.
++#
++# You should have received a copy of the GNU General Public License
++# along with this program.  If not, see <http: //www.gnu.org/licenses/>.
++
++"""Check XLALSimIMRPhenomXPHMMultiPhase and XLALSimInspiralFDMultiPhase against one
++XLALSimIMRPhenomXPHM or XLALSimInspiralFD call per reference phase.
++"""
++
++import sys
++
++import numpy as np
++import pytest
++
++import lal
++import lalsimulation
++
++# Nine phases, as in a discrete Fourier transform over the phase up to l = 4.
++PHASES = 2 * np.pi * np.arange(9) / 9
++F_MIN, F_MAX, DELTA_F, F_REF = 20.0, 448.0, 0.125, 20.0
++RTOL = 1e-10
++
++# m1, m2, spins, distance and inclination of a precessing binary
++ARGUMENTS = [
++    36.0 * lal.MSUN_SI,
++    29.0 * lal.MSUN_SI,
++    0.3,
++    -0.2,
++    0.25,
++    -0.1,
++    0.4,
++    -0.3,
++    800.0e6 * lal.PC_SI,
++    1.1,
++]
++
++
++def lal_dict(prec_version=None, modes=None, damp21=None, damp33=None):
++    params = lal.CreateDict()
++    if prec_version is not None:
++        lalsimulation.SimInspiralWaveformParamsInsertPhenomXPrecVersion(params, prec_version)
++    if modes is not None:
++        mode_array = lalsimulation.SimInspiralCreateModeArray()
++        for ell, emm in modes:
++            lalsimulation.SimInspiralModeArrayActivateMode(mode_array, ell, emm)
++        lalsimulation.SimInspiralWaveformParamsInsertModeArray(params, mode_array)
++    if damp21 is not None:
++        lalsimulation.SimInspiralWaveformParamsInsertNonGRAmp21(params, damp21)
++    if damp33 is not None:
++        lalsimulation.SimInspiralWaveformParamsInsertNonGRAmp33(params, damp33)
++    return params
++
++
++def phase_vector(phases):
++    vector = lal.CreateREAL8Vector(len(phases))
++    vector.data[:] = phases
++    return vector
++
++
++def one_call_per_phase(params):
++    hp, hc = [], []
++    for phase in PHASES:
++        p, c = lalsimulation.SimIMRPhenomXPHM(*ARGUMENTS, phase, F_MIN, F_MAX, DELTA_F, F_REF, params)
++        hp.append(p.data.data.copy())
++        hc.append(c.data.data.copy())
++    return np.array(hp), np.array(hc)
++
++
++def one_call(params):
++    hp, hc = lalsimulation.SimIMRPhenomXPHMMultiPhase(*ARGUMENTS, phase_vector(PHASES), F_MIN, F_MAX, DELTA_F, F_REF, params)
++    return np.array(hp.data), np.array(hc.data)
++
++
++def assert_close(rows, reference_rows):
++    for row, reference in zip(rows, reference_rows):
++        np.testing.assert_allclose(row, reference, rtol=0, atol=RTOL * np.abs(reference).max())
++
++
++# -- tests ---------------------------------
++
++@pytest.mark.parametrize(
++    "settings",
++    [{}, {"prec_version": 223}, {"modes": [(2, 2), (2, -2)]}, {"modes": [(2, 2), (2, -2), (3, 3), (3, -3)]}],
++    ids=["default", "MSA angles explicitly", "(2, 2) only", "(2, 2) and (3, 3)"],
++)
++def test_shared_configurations_agree_with_one_call_per_phase(settings):
++    """Where the modes and Euler angles are shared between the phases, the polarizations
++    agree with one XLALSimIMRPhenomXPHM call per phase to round-off."""
++    params = lal_dict(**settings)
++    hp, hc = one_call(params)
++    hp_ref, hc_ref = one_call_per_phase(params)
++    assert hp.shape == hp_ref.shape and hc.shape == hc_ref.shape
++    assert_close(hp, hp_ref)
++    assert_close(hc, hc_ref)
++
++
++@pytest.mark.parametrize(
++    "settings",
++    [{"prec_version": 102}, {"damp21": 1.0}, {"damp33": 1.0}],
++    ids=["NNLO angles", "NonGRAmp21", "NonGRAmp33"],
++)
++def test_other_configurations_fall_back_to_one_call_per_phase(settings):
++    """Every other configuration gives exactly the polarizations of one call per phase."""
++    params = lal_dict(**settings)
++    hp, hc = one_call(params)
++    hp_ref, hc_ref = one_call_per_phase(params)
++    np.testing.assert_array_equal(hp, hp_ref)
++    np.testing.assert_array_equal(hc, hc_ref)
++    if "damp21" in settings or "damp33" in settings:
++        # The amplitude factor changes the waveform, so the comparison above means something.
++        hp_gr, _ = one_call_per_phase(lal_dict())
++        assert np.abs(hp - hp_gr).max() > 1e-3 * np.abs(hp_gr).max()
++
++
++@pytest.mark.parametrize("approximant", [lalsimulation.IMRPhenomXPHM, lalsimulation.IMRPhenomXP], ids=["IMRPhenomXPHM", "IMRPhenomXP"])
++def test_fd_multiphase_agrees_with_siminspiralfd(approximant):
++    """XLALSimInspiralFDMultiPhase agrees with one XLALSimInspiralFD call per phase, to round-off
++    for IMRPhenomXPHM and exactly for other approximants, and returns the first phase's
++    frequency series as XLALSimInspiralFD does."""
++    tail = (0.0, 0.0, 0.0, DELTA_F, F_MIN, F_MAX, F_REF, None, approximant)
++    first_hp, first_hc, hp, hc = lalsimulation.SimInspiralFDMultiPhase(*ARGUMENTS, phase_vector(PHASES), *tail)
++    calls = [lalsimulation.SimInspiralFD(*ARGUMENTS, phase, *tail) for phase in PHASES]
++    hp_ref = np.array([p.data.data for p, _ in calls])
++    hc_ref = np.array([c.data.data for _, c in calls])
++    hp, hc = np.array(hp.data), np.array(hc.data)
++    if approximant == lalsimulation.IMRPhenomXPHM:
++        assert_close(hp, hp_ref)
++        assert_close(hc, hc_ref)
++    else:
++        np.testing.assert_array_equal(hp, hp_ref)
++        np.testing.assert_array_equal(hc, hc_ref)
++    for series, reference in ((first_hp, calls[0][0]), (first_hc, calls[0][1])):
++        assert series.epoch == reference.epoch
++        assert series.deltaF == reference.deltaF
++        assert series.f0 == reference.f0
++        assert series.data.length == reference.data.length
++
++
++# -- run the tests ------------------------------
++
++if __name__ == '__main__':
++    args = sys.argv[1:] or ["-v", "-rs", "--junit-xml=junit-phenomxphm_multiphase.xml"]
++    sys.exit(pytest.main(args=[__file__] + args))

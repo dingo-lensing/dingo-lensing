@@ -1,20 +1,20 @@
 #!/usr/bin/env bash
-# Builds LAL and LALSimulation at the release the image uses (lalsuite-v7.26.15) with
-# xphm_multiphase.patch applied, with Python bindings, into a conda environment of its own on
-# this access point: ~/dingo-speedups-lal/{env,lalsuite}. About 30 to 45 minutes the first
-# time (environment, shallow clone, configure, build); a rerun reapplies the patch and rebuilds
-# only what changed. Nothing else is touched.
+# Builds LAL and LALSimulation at LALSuite 8.0.2 (lalsuite-v8.0.2) with xphm_multiphase.patch
+# applied, with Python bindings, into a conda environment of its own on this access point:
+# $LALBUILD/{env,lalsuite}. The patch is written against 8.0.2, whose copies of the files it
+# touches LALSuite master still has (1 December 2026). About 30 to 45 minutes the first time
+# (environment, shallow clone, configure, build); a rerun reapplies the patch and rebuilds only
+# what changed. Then runs the patch's own LALSimulation test. Nothing else is touched.
 #
-#     nohup bash ~/dingo-lensing-sync/dingo_speedups/lal/build_lal.sh > ~/dingo-speedups-lal.log 2>&1 &
-#     tail -f ~/dingo-speedups-lal.log
+#     nohup bash ~/dingo-lensing-sync/dingo_speedups/lal/build_lal.sh > ~/dingo-speedups-lal-8.0.2.log 2>&1 &
+#     tail -f ~/dingo-speedups-lal-8.0.2.log
 #
-# Settings, from the environment: LALBUILD (default ~/dingo-speedups-lal), LAL_TAG
-# (lalsuite-v7.26.15), JOBS (parallel make jobs, default 8).
+# Settings, from the environment: LALBUILD (default in ../common.sh), LAL_TAG
+# (lalsuite-v8.0.2), JOBS (parallel make jobs, default 8).
 set -euo pipefail
 
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../common.sh"
-LALBUILD="${LALBUILD:-$HOME/dingo-speedups-lal}"
-LAL_TAG="${LAL_TAG:-lalsuite-v7.26.15}"
+LAL_TAG="${LAL_TAG:-lalsuite-v8.0.2}"
 JOBS="${JOBS:-8}"
 ENV="$LALBUILD/env"
 SRC="$LALBUILD/lalsuite"
@@ -24,9 +24,13 @@ PATCHED_FILES=(
     lalsimulation/lib/LALSimIMR.h
     lalsimulation/lib/LALSimInspiral.c
     lalsimulation/lib/LALSimInspiral.h
+    lalsimulation/test/python/Makefile.am
 )
-# This LAL release's Python bindings do not build with SWIG 4.5 ("Fragment
-# '%swiglal_new_copy_array' not found"); numpy kept at a version of the same period.
+NEW_FILES=(
+    lalsimulation/test/python/test_phenomxphm_multiphase.py
+)
+# LALSuite 7.26.15's Python bindings did not build with SWIG 4.5 ("Fragment
+# '%swiglal_new_copy_array' not found"); the same pins are kept for 8.0.2.
 SWIG_PIN=4.3
 NUMPY_PIN=2.2
 mkdir -p "$LALBUILD"
@@ -37,7 +41,10 @@ CONDA="${CONDA_EXE:-$(command -v conda || true)}"
 if [[ ! -x "$ENV/bin/python" ]]; then
     "$CONDA" create -y -p "$ENV" -c conda-forge --override-channels \
         python=3.13 "numpy=$NUMPY_PIN" "swig=$SWIG_PIN" gsl fftw zlib \
-        autoconf automake libtool pkg-config make c-compiler help2man
+        autoconf automake libtool pkg-config make c-compiler help2man pytest
+fi
+if ! "$ENV/bin/python" -I -c 'import pytest' 2> /dev/null; then
+    "$CONDA" install -y -p "$ENV" -c conda-forge --override-channels pytest
 fi
 HAVE_SWIG="$("$ENV/bin/swig" -version | sed -n 's/^SWIG Version \([0-9.]*\).*/\1/p')"
 HAVE_NUMPY="$("$ENV/bin/python" -I -c 'import numpy; print(numpy.__version__)')"
@@ -58,6 +65,7 @@ if [[ ! -d "$SRC/.git" ]]; then
 fi
 [[ "$(git -C "$SRC" describe --tags --exact-match HEAD)" == "$LAL_TAG" ]] || fail "$SRC is not at $LAL_TAG"
 git -C "$SRC" checkout -q -- "${PATCHED_FILES[@]}"  # undo an earlier application of the patch
+(cd "$SRC" && rm -f "${NEW_FILES[@]}")
 git -C "$SRC" apply --check "$PATCH" || fail "The patch does not apply to $LAL_TAG"
 git -C "$SRC" apply "$PATCH"
 git -C "$SRC" diff --stat
@@ -66,8 +74,8 @@ step "Configure (LAL and LALSimulation only, Python bindings)"
 cd "$SRC"
 [[ -x configure ]] || ./00boot
 # No HDF5: XPHM does not use it, and HDF5 2's multi-line link flags break libtool's link of
-# liblalsupport. C17 rather than GCC 15's default C23, as LALSuite is usually compiled. An explicit
-# CFLAGS replaces autoconf's default -g -O2, so that default is kept when conda sets none.
+# liblalsupport. C17 rather than GCC 15's default C23, as LALSuite is usually compiled. LALSuite
+# 8.0's configure puts its own -O2 -g -ffp-contract=off first and these CFLAGS after them.
 DEFAULT_CFLAGS="-g -O2"
 CONFIGURE_ARGS=(
     --prefix="$ENV"
@@ -109,6 +117,9 @@ for name in ("SimIMRPhenomXPHMMultiPhase", "SimInspiralFDMultiPhase"):
     assert hasattr(ls, name), f"the patched function {name} is missing"
     print(f"{name}: present")
 EOF
+
+step "The patch's LALSimulation test"
+(cd "$SRC/lalsimulation/test/python" && PYTHONDONTWRITEBYTECODE=1 python -I -m pytest -v -p no:cacheprovider test_phenomxphm_multiphase.py)
 {
     echo "tag $LAL_TAG"
     echo "commit $(git -C "$SRC" rev-parse HEAD)"

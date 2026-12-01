@@ -2,7 +2,7 @@
 
 Runs in the environment build_lal.sh made, on one process, on an access point, with the stress job's allocator setting:
 
-    MALLOC_MMAP_THRESHOLD_=131072 OMP_NUM_THREADS=1 ~/dingo-speedups-lal/env/bin/python -I memory_scan.py --manifest RUN_DIR/stress/manifest.json --output SCAN.jsonl
+    MALLOC_MMAP_THRESHOLD_=131072 OMP_NUM_THREADS=1 ~/dingo-speedups-lal-8.0.2/env/bin/python -I memory_scan.py --manifest RUN_DIR/stress/manifest.json --output SCAN.jsonl
 
 It replays the wide chunks among the first --first-chunks of the stress job's plan (the ones its runs reached), one parameter set at a time. For each set, and each route (nine XLALSimInspiralFD calls, then one XLALSimInspiralFDMultiPhase call), it reads the resident memory before the route, straight after it, and after gc and malloc_trim, and the route's own peak (VmHWM, reset before it). Memory still held after malloc_trim is held by something live: A leak, in LAL's own code if the single calls hold it too, in the new function if only the multi-phase call does. Memory held only until malloc_trim is the allocator's.
 

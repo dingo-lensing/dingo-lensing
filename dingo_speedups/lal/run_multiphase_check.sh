@@ -5,13 +5,12 @@
 #
 #     bash ~/dingo-lensing-sync/dingo_speedups/lal/run_multiphase_check.sh
 #
-# Settings, from the environment: LALBUILD (default ~/dingo-speedups-lal); SAMPLES (default
+# Settings, from the environment: LALBUILD (default in ../common.sh); SAMPLES (default
 # ~/dingo-speedups-runs/xphm_args/xphm_args.npz, from ../bench/run_xphm_profile.sh; set
 # SAMPLES= to skip the DINGO samples); RANDOM_SETS (default 200).
 set -euo pipefail
 
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../common.sh"
-LALBUILD="${LALBUILD:-$HOME/dingo-speedups-lal}"
 ENV="$LALBUILD/env"
 SAMPLES="${SAMPLES-$HOME/dingo-speedups-runs/xphm_args/xphm_args.npz}"
 RANDOM_SETS="${RANDOM_SETS:-200}"

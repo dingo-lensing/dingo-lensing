@@ -17,13 +17,13 @@
 #
 # Settings, from the environment: UPSTREAM, PR454, BRANCH and COMBINED (the DINGO commits), LALBUILD,
 # PRIORITY (default 50), RUNS (default ~/dingo-speedups-runs/xphm), WAIT_HOURS (default 48),
-# PREFLIGHT_ONLY; PROPOSAL, MODEL and EVENT_DATA as in ../baseline/launch_baseline.sh; the rest
-# in ../common.sh.
+# PREFLIGHT_ONLY, XPHM_JOBS (comma-separated jobs of make_xphm_jobs.py; default all); PROPOSAL,
+# MODEL and EVENT_DATA as in ../baseline/launch_baseline.sh; the rest in ../common.sh.
 set -euo pipefail
 
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../common.sh"
 HERE="$SPEEDUPS/lal"
-LALBUILD="${LALBUILD:-$HOME/dingo-speedups-lal}"
+XPHM_JOBS="${XPHM_JOBS:-}"
 UPSTREAM="${UPSTREAM:-471de26e10cef69bb59a0d2680cc299b4c9c2323}"
 PR454="${PR454:-e92d71fbd83fd6e1dd9795655082ed95abdbcda5}"  # its head, as run in 3.5
 BRANCH="${BRANCH:-origin/kailib-xphm-multiphase}"
@@ -90,9 +90,10 @@ step "Manifests and submit files"
     --branch-tarball "$BRANCH_TARBALL" --branch-commit "$BRANCH" \
     --combined-tarball "$COMBINED_TARBALL" --combined-commit "$COMBINED" \
     --lal-tarball "$LAL_TARBALL" --proposal "$PROPOSAL" --model "$MODEL" --event-data "$EVENT_DATA" \
-    --priority "$PRIORITY"
+    --priority "$PRIORITY" ${XPHM_JOBS:+--jobs "$XPHM_JOBS"}
 cat > "$RUN_DIR/launch.json" <<EOF
 {
+  "jobs": "$(tr '\n' ' ' < "$RUN_DIR/jobs.txt" | sed 's/ $//')",
   "upstream": "$UPSTREAM",
   "pr454": "$PR454",
   "branch": "$BRANCH",

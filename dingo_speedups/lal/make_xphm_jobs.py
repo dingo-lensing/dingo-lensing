@@ -9,11 +9,14 @@ The jobs (each runs xphm_job.py on its manifest):
   in, for the time per injection.
 * stress: stress_multiphase.py.
 * suite_release, suite_patched: DINGO's own tests at the merged branch, with each LAL.
+* suite_upstream: DINGO's own tests at upstream, with the release LAL: The failures the branch
+  inherits, for collect_xphm_tests.py.
 
 Each job has a folder in the run folder with manifest.json and job.sub. The pre-flight's manifests
-go in preflight/: The same tasks, smaller, with the data files at their absolute paths.
+go in preflight/: The same tasks, smaller, with the data files at their absolute paths. --jobs
+writes only some of the jobs, e.g. --jobs stress,suite_upstream,suite_release,suite_patched.
 
-    python -I make_xphm_jobs.py --run-dir DIR --image-url URL ... (see main)
+    python -I make_xphm_jobs.py --run-dir DIR --image-url URL ... [--jobs JOB,JOB] (see main)
     python -I make_xphm_jobs.py --rewrite RUN_DIR JOB
 
 The second writes one job's manifest and submit file again, as this version has them, from the
@@ -76,7 +79,7 @@ COMPARISONS = (
     ("upstream_release", "combined_patched_nine", ROUND_OFF, False)
 )
 FULL_COMPARISONS = (("full_upstream_release", "full_combined_patched_one", ROUND_OFF, False),)
-JOBS = ("ladder_forward", "ladder_reverse", "full", "stress", "suite_release", "suite_patched")
+JOBS = ("ladder_forward", "ladder_reverse", "full", "stress", "suite_release", "suite_patched", "suite_upstream")
 PREFLIGHT_JOBS = ("ladder_forward", "full", "stress", "suite_release", "suite_patched")
 
 
@@ -124,7 +127,8 @@ RESOURCES = {
     "full": Resources(32, 48, 24),
     "stress": Resources(16, 48, 10),
     "suite_release": Resources(8, 32, 12, threads=8),
-    "suite_patched": Resources(8, 32, 12, threads=8)
+    "suite_patched": Resources(8, 32, 12, threads=8),
+    "suite_upstream": Resources(8, 32, 12, threads=8)
 }
 
 
@@ -223,8 +227,8 @@ def manifest_tasks(job: str, inputs: Inputs, scale: Scale, preflight: bool) -> L
                 "environment": dict(STRESS_ENVIRONMENT)
             }
         ]
-    if job in ("suite_release", "suite_patched"):
-        tarball, commit = inputs.dingo("combined")
+    if job in ("suite_release", "suite_patched", "suite_upstream"):
+        tarball, commit = inputs.dingo("upstream" if job == "suite_upstream" else "combined")
         return [
             {
                 "kind": "suite",
@@ -311,19 +315,24 @@ def write_text(path: Path, text: str) -> None:
         handle.write(text)
 
 
-def write_jobs(inputs: Inputs) -> Dict[str, List[str]]:
+def write_jobs(inputs: Inputs, jobs: Tuple[str, ...] = JOBS) -> Dict[str, List[str]]:
     inputs.check()
+    unknown = [job for job in jobs if job not in JOBS]
+    if unknown or not jobs:
+        raise ValueError(f"Unknown or no jobs: {unknown or jobs}; the jobs are {', '.join(JOBS)}")
+    jobs = tuple(job for job in JOBS if job in jobs)
+    preflight_jobs = tuple(job for job in PREFLIGHT_JOBS if job in jobs)
     run_dir = Path(inputs.run_dir)
-    for job in JOBS:
+    for job in jobs:
         job_manifest = manifest(job, inputs, JOB_SCALE)
         write_text(run_dir / job / "manifest.json", json.dumps(job_manifest, indent=2) + "\n")
         write_text(run_dir / job / "job.sub", submit_text(job, job_manifest, inputs))
-    for job in PREFLIGHT_JOBS:
+    for job in preflight_jobs:
         job_manifest = manifest(job, inputs, PREFLIGHT_SCALE, preflight=True)
         write_text(run_dir / "preflight" / f"{job}.json", json.dumps(job_manifest, indent=2) + "\n")
-    write_text(run_dir / "jobs.txt", "\n".join(JOBS) + "\n")
-    write_text(run_dir / "preflight_jobs.txt", "\n".join(PREFLIGHT_JOBS) + "\n")
-    return {"jobs": list(JOBS), "preflight": list(PREFLIGHT_JOBS)}
+    write_text(run_dir / "jobs.txt", "\n".join(jobs) + "\n")
+    write_text(run_dir / "preflight_jobs.txt", "\n".join(preflight_jobs) + "\n")
+    return {"jobs": list(jobs), "preflight": list(preflight_jobs)}
 
 
 def inputs_from_run(run_dir: Path) -> Inputs:
@@ -393,7 +402,10 @@ def main(argv=None) -> int:
         parser.add_argument(f"--{field.replace('_', '-')}", required=True)
     parser.add_argument("--priority", type=int, default=50)
     parser.add_argument("--seed", type=int, default=1)
-    print(json.dumps(write_jobs(Inputs(**vars(parser.parse_args(argv)))), indent=2))
+    parser.add_argument("--jobs", default=",".join(JOBS), help="comma-separated jobs to write; default all")
+    args = vars(parser.parse_args(argv))
+    jobs = tuple(job for job in args.pop("jobs").split(",") if job)
+    print(json.dumps(write_jobs(Inputs(**args), jobs), indent=2))
     return 0
 
 

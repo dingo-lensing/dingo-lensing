@@ -6,12 +6,16 @@
 #   DINGO_REPO  Clone of our DINGO fork, with upstream's tags; default ~/dingo-effeciency
 #   IMAGE_DIR   Where the dependencies-only images are built; default ~/dingo-speedups-images
 #   IMAGE       The image to use; default the newest in IMAGE_DIR
+#   LALBUILD    lal/build_lal.sh's build of LAL with lal/xphm_multiphase.patch;
+#               default ~/dingo-speedups-lal-8.0.2 (the cc1a56ceb0 patch of the fourth
+#               launch was built on LALSuite 7.26.15 in ~/dingo-speedups-lal)
 
 SPEEDUPS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SYNC="$(git -C "$SPEEDUPS" rev-parse --show-toplevel)"
 PYTHON="${PYTHON:-$HOME/.conda/envs/dingo_env/bin/python}"
 DINGO_REPO="${DINGO_REPO:-$HOME/dingo-effeciency}"
 IMAGE_DIR="${IMAGE_DIR:-$HOME/dingo-speedups-images}"
+LALBUILD="${LALBUILD:-$HOME/dingo-speedups-lal-8.0.2}"
 BASELINE="$(tr -d '[:space:]' < "$SPEEDUPS/BASELINE_COMMIT")"
 RESULTS="$SPEEDUPS/results"
 BINDS=()

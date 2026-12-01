@@ -82,7 +82,10 @@ class TestPatch(unittest.TestCase):
     def setUp(self):
         self.lines = PATCH.read_text(encoding="utf-8").splitlines()
 
-    def test_only_adds_code_to_the_four_files(self):
+    def added(self):
+        return [line[1:] for line in self.lines if line.startswith("+") and not line.startswith("+++")]
+
+    def test_only_adds_code_to_lalsimulation_and_its_tests(self):
         removed = [line for line in self.lines if line.startswith("-") and not line.startswith("---")]
         self.assertEqual(removed, [])
         files = [line.split(" b/")[-1] for line in self.lines if line.startswith("diff --git")]
@@ -90,17 +93,48 @@ class TestPatch(unittest.TestCase):
             "lalsimulation/lib/LALSimIMR.h",
             "lalsimulation/lib/LALSimIMRPhenomXPHM.c",
             "lalsimulation/lib/LALSimInspiral.c",
-            "lalsimulation/lib/LALSimInspiral.h"
+            "lalsimulation/lib/LALSimInspiral.h",
+            "lalsimulation/test/python/Makefile.am",
+            "lalsimulation/test/python/test_phenomxphm_multiphase.py"
         ]
         self.assertEqual(files, expected)
 
-    def test_declares_the_functions_and_keeps_lals_real_steps_by_default(self):
-        added = [line[1:] for line in self.lines if line.startswith("+") and not line.startswith("+++")]
+    def test_declares_the_functions_and_keeps_lals_real_steps(self):
+        added = self.added()
         self.assertIn("int XLALSimIMRPhenomXPHMMultiPhase(", added)
         self.assertTrue(any(line.startswith("int XLALSimInspiralFDMultiPhase(") for line in added))
-        # IMRPhenomXPHM_hplushcross keeps only the real parts of the steps; the default path must too.
+        # IMRPhenomXPHM_hplushcross keeps only the real parts of the steps, so the shared route must too.
         self.assertIn("      REAL8 Omega_alpha, Omega_epsilon, Omega_betah, Qalpha, Qepsilon, Qbetah;", added)
-        self.assertIn("            cexp_i_alpha[fine_count]   = Qalpha*cexp_i_alpha[fine_count-1];", added)
+        self.assertIn("          cexp_i_alpha[fine_count]   = Qalpha*cexp_i_alpha[fine_count-1];", added)
+
+    def test_has_no_test_only_switch(self):
+        text = "\n".join(self.lines)
+        self.assertNotIn("MultiPhaseComplexQ", text)
+        self.assertNotIn("complexQ", text)
+
+    def test_leaves_the_testing_gr_amplitude_factors_to_one_call_per_phase(self):
+        guard = [line for line in self.added() if "LookupNonGRAmp21(lalParams_aux[p])" in line]
+        self.assertEqual(len(guard), 1)
+        self.assertIn("LookupNonGRAmp33(lalParams_aux[p])", guard[0])
+        self.assertTrue(guard[0].rstrip().endswith("return 0;"))
+
+    def test_build_lal_restores_every_file_the_patch_touches(self):
+        new, changed, current = [], [], None
+        for line in self.lines:
+            if line.startswith("diff --git"):
+                current = line.split(" b/")[-1]
+                changed.append(current)
+            elif line.startswith("new file mode"):
+                changed.remove(current)
+                new.append(current)
+        text = (SPEEDUPS / "lal" / "build_lal.sh").read_text(encoding="utf-8")
+
+        def listed(array):
+            body = text.split(f"{array}=(", 1)[1].split(")", 1)[0]
+            return sorted(body.split())
+
+        self.assertEqual(listed("PATCHED_FILES"), sorted(changed))
+        self.assertEqual(listed("NEW_FILES"), sorted(new))
 
     def test_has_lf_line_endings(self):
         self.assertNotIn(b"\r", PATCH.read_bytes())

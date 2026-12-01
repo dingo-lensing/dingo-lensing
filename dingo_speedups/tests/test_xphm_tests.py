@@ -399,6 +399,14 @@ class TestJobs(unittest.TestCase):
         self.assertEqual(inputs_of("stress"), {"lal_e21ec9674d.tar.gz"})
         self.assertEqual(inputs_of("suite_release"), {"dingo_cccccccccc.tar.gz"})
         self.assertEqual(inputs_of("suite_patched"), {"dingo_cccccccccc.tar.gz", "lal_e21ec9674d.tar.gz"})
+        self.assertEqual(inputs_of("suite_upstream"), {"dingo_aaaaaaaaaa.tar.gz"})
+
+    def test_the_upstream_suite_runs_upstream_on_the_release_lal(self):
+        job = self.tasks("suite_upstream", "suite")[0]
+        self.assertEqual(job["commit"], COMMITS["upstream"])
+        self.assertFalse(job["lal"])
+        self.assertFalse(job["must_pass"])
+        self.assertNotIn("suite_upstream", jobs.PREFLIGHT_JOBS)
 
     def test_the_submit_file_is_set_up_as_the_2_1_job(self):
         inputs = inputs_at()
@@ -477,6 +485,49 @@ class TestJobs(unittest.TestCase):
         inputs.image_url = "/data/image.sif"
         with self.assertRaisesRegex(ValueError, "osdf"):
             inputs.check()
+
+
+class TestJobSelection(TempCase):
+    def write(self, selection):
+        with mock.patch.object(jobs.Inputs, "check"):
+            return jobs.write_jobs(inputs_at((self.base / "run").as_posix()), selection)
+
+    def test_writes_only_the_jobs_asked_for_in_the_usual_order(self):
+        written = self.write(("suite_patched", "stress", "suite_upstream"))
+        run_dir = self.base / "run"
+        self.assertEqual(written["jobs"], ["stress", "suite_patched", "suite_upstream"])
+        self.assertEqual(written["preflight"], ["stress", "suite_patched"])
+        self.assertEqual((run_dir / "jobs.txt").read_text(encoding="utf-8").split(), written["jobs"])
+        self.assertEqual((run_dir / "preflight_jobs.txt").read_text(encoding="utf-8").split(), written["preflight"])
+        self.assertTrue((run_dir / "suite_upstream" / "job.sub").is_file())
+        self.assertFalse((run_dir / "ladder_forward").exists())
+        self.assertFalse((run_dir / "preflight" / "full.json").exists())
+
+    def test_refuses_an_unknown_job_or_none(self):
+        with self.assertRaisesRegex(ValueError, "ladders"):
+            self.write(("stress", "ladders"))
+        with self.assertRaisesRegex(ValueError, "Unknown or no jobs"):
+            self.write(())
+
+    def test_the_command_line_takes_the_jobs(self):
+        run_dir = self.base / "run"
+        inputs = inputs_at(run_dir.as_posix())
+        argv = []
+        for field in ("run_dir", "image_url", "upstream_tarball", "upstream_commit", "pr454_tarball", "pr454_commit", "branch_tarball", "branch_commit", "combined_tarball", "combined_commit", "lal_tarball", "proposal", "model", "event_data"):
+            argv += [f"--{field.replace('_', '-')}", getattr(inputs, field)]
+        with mock.patch.object(jobs.Inputs, "check"), mock.patch("builtins.print"):
+            self.assertEqual(jobs.main(argv + ["--jobs", "suite_release,stress"]), 0)
+        self.assertEqual((run_dir / "jobs.txt").read_text(encoding="utf-8").split(), ["stress", "suite_release"])
+        with mock.patch.object(jobs.Inputs, "check"), mock.patch("builtins.print"):
+            self.assertEqual(jobs.main(argv), 0)
+        self.assertEqual((run_dir / "jobs.txt").read_text(encoding="utf-8").split(), list(jobs.JOBS))
+
+    def test_the_launcher_hands_on_its_jobs_and_the_pr_checks_name_real_ones(self):
+        self.assertIn('${XPHM_JOBS:+--jobs "$XPHM_JOBS"}', (LAL / "launch_xphm_tests.sh").read_text(encoding="utf-8"))
+        text = (LAL / "run_pr_checks.sh").read_text(encoding="utf-8")
+        selection = text.split("XPHM_JOBS=", 1)[1].split()[0].split(",")
+        self.assertEqual(sorted(selection), sorted(["stress", "suite_upstream", "suite_release", "suite_patched"]))
+        self.assertLessEqual(set(selection), set(jobs.JOBS))
 
 
 class TestRewrite(TempCase):
@@ -704,6 +755,8 @@ class TestDryRun(TempCase):
         self.assertTrue(text.rstrip().endswith("PASS"), text)
         self.assertIn("ladder_forward", text)
         self.assertIn("Per injection", text)
+        self.assertIn("DINGO suite: Upstream", text)
+        self.assertIn("failing on upstream too: tests.core.test_compile", text)
         json.dumps(summary)
 
     def test_the_timings_are_paired_within_a_job(self):
@@ -889,6 +942,18 @@ class TestCollectPieces(TempCase):
         comparison = collect.suite_comparison(release, patched)
         self.assertEqual(comparison["unexpected_failures_patched"], ["tests.a.b"])
         self.assertEqual(comparison["differing"], {"tests.a.b": ["passed", "failed"]})
+
+    def test_with_an_upstream_suite_only_its_failures_are_expected(self):
+        known = sorted(collect.KNOWN_FAILURES)
+        # Upstream now passes known[1], and fails a test of its own.
+        upstream = {known[0]: "failed", known[1]: "passed", "tests.a.upstream_only": "error", "tests.a.b": "passed"}
+        branch = {known[0]: "failed", known[1]: "failed", "tests.a.upstream_only": "error", "tests.a.b": "passed"}
+        comparison = collect.suite_comparison(branch, dict(branch), upstream)
+        self.assertEqual(comparison["unexpected_failures_release"], [known[1]])
+        self.assertEqual(comparison["unexpected_failures_patched"], [known[1]])
+        self.assertEqual(comparison["upstream_failures"], sorted([known[0], "tests.a.upstream_only"]))
+        self.assertEqual(comparison["upstream"], {"failed": 1, "passed": 2, "error": 1})
+        self.assertNotIn("upstream", collect.suite_comparison(branch, dict(branch)))
 
     def test_the_test_of_the_patched_lal_must_pass_on_it(self):
         test = next(iter(collect.NEEDS_PATCHED_LAL))

@@ -18,9 +18,9 @@ one XLALSimInspiralFD call per phase: the rows to --rtol, the first phase's freq
 (epoch, deltaF, f0, length) exactly, another approximant's fallback exactly, and the time.
 
 Also, for scale: the release LAL's polarisations in the dump against this build's, and, on the
-DINGO samples, the mismatch of the default multibanded Euler angles, and of the same with
-complex steps between coarse frequencies (MultiPhaseComplexQ), against angles evaluated at
-every frequency (PrecThresholdMband = 0).
+DINGO samples, the mismatch of the default multibanded Euler angles against angles evaluated at
+every frequency (PrecThresholdMband = 0). The cc1a56ceb0 patch also measured complex steps
+between coarse frequencies (MultiPhaseComplexQ, a test-only key); see test_log.md.
 
 Exit code 0 if every case agrees as required, 1 otherwise.
 """
@@ -138,8 +138,6 @@ def main(argv=None) -> int:
                 LS.SimInspiralWaveformParamsInsertPhenomXPHMThresholdMband(d, value)
             elif key == "mode_threshold":
                 LS.SimInspiralWaveformParamsInsertPhenomXHMThresholdMband(d, value)
-            elif key == "complex_q":
-                lal.DictInsertINT4Value(d, "MultiPhaseComplexQ", value)
             else:
                 raise KeyError(key)
         return d
@@ -353,17 +351,11 @@ def main(argv=None) -> int:
         if not (max(fd_differences) <= args.rtol and all(fd_metadata) and all(fallback)):
             failures.append({"name": "fd_level", "report": report["fd_level"]})
 
-        angle = {
-            "default_vs_exact": [],
-            "complex_q_vs_exact": [],
-            "default_vs_complex_q": [],
-            "complex_q_used": []
-        }
+        default_vs_exact = []
         for a in sample_args[: args.angle_samples]:
             f = np.arange(int(round(a[11] / a[12])) + 1) * a[12]
             hp_default, hc_default = multi(a, phases[:1], None)
             hp_exact, hc_exact = single(a, phases[:1], lal_dict(prec_threshold=0.0))
-            hp_cq, hc_cq = multi(a, phases[:1], lal_dict(complex_q=1))
             n = min(hp_default.shape[-1], f.size)
             weights = np.zeros(n)
             band = (f[:n] >= a[10]) & (f[:n] <= a[11]) & (f[:n] > 0)
@@ -374,18 +366,11 @@ def main(argv=None) -> int:
                 cross = mismatch(x[1][0, :n], y[1][0, :n], weights)
                 return max(plus, cross)
 
-            default, exact, cq = (hp_default, hc_default), (hp_exact, hc_exact), (hp_cq, hc_cq)
-            angle["default_vs_exact"].append(worst(default, exact))
-            angle["complex_q_vs_exact"].append(worst(cq, exact))
-            angle["default_vs_complex_q"].append(worst(default, cq))
-            angle["complex_q_used"].append(relative_difference(hp_default, hp_cq) > 0)
+            default_vs_exact.append(worst((hp_default, hc_default), (hp_exact, hc_exact)))
         report["angle_multibanding"] = {
             "weighting": "aLIGO design PSD, f_min to f_max, worse of h+ and hx, phase 0, not maximised",
-            "n": len(angle["default_vs_exact"]),
-            "complex_q_took_effect": sum(angle["complex_q_used"]),
-            "mismatch_default_vs_exact": summarise(angle["default_vs_exact"]),
-            "mismatch_complex_q_vs_exact": summarise(angle["complex_q_vs_exact"]),
-            "mismatch_default_vs_complex_q": summarise(angle["default_vs_complex_q"])
+            "n": len(default_vs_exact),
+            "mismatch_default_vs_exact": summarise(default_vs_exact)
         }
 
     report["failures"] = len(failures)

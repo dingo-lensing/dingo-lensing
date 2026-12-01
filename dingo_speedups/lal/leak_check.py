@@ -2,7 +2,7 @@
 
 Runs in the environment build_lal.sh made, on one process, on an access point (about ten minutes):
 
-    ~/dingo-speedups-lal/env/bin/python -I leak_check.py [--output REPORT.json]
+    ~/dingo-speedups-lal-8.0.2/env/bin/python -I leak_check.py [--output REPORT.json]
 
 Four routes, on parameter sets of stress_multiphase.py's two kinds (the production model's, and wide
 ones), each set one that none of the routes refuses:
