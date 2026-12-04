@@ -7,6 +7,7 @@ stand-ins for the scripts that need DINGO and LAL. What needs them runs in the l
 The stress test's tests need numpy, as the script does; the rest is standard library."""
 from __future__ import annotations
 
+import gzip
 import importlib.util
 import json
 import multiprocessing
@@ -442,6 +443,17 @@ class TestJobs(unittest.TestCase):
         preflight = jobs.manifest("stress", inputs, jobs.PREFLIGHT_SCALE, preflight=True)["tasks"][0]
         self.assertEqual((preflight["memory_limit_gb"], preflight["max_tasks_per_worker"], preflight["num_processes"]), (0.0, 1, 4))
 
+    def test_the_review_runs_its_own_draws_on_the_patched_lal(self):
+        task = self.tasks("review", "review")[0]
+        self.assertEqual((task["dingo_draws"], task["wide_draws"], task["seed"]), (20_000, 20_000, 2))
+        self.assertTrue(task["lal"])
+        self.assertEqual(task["environment"], {"MALLOC_MMAP_THRESHOLD_": "131072"})
+        self.assertEqual(task["num_processes"], jobs.RESOURCES["review"].cpus)
+        preflight = jobs.manifest("review", inputs_at(), jobs.PREFLIGHT_SCALE, preflight=True)["tasks"][0]
+        self.assertEqual((preflight["dingo_draws"], preflight["max_tasks_per_worker"]), (200, 1))
+        manifest = jobs.manifest("review", inputs_at(), jobs.JOB_SCALE)
+        self.assertEqual({Path(path).name for path in jobs.needed_inputs(manifest, inputs_at())}, {"lal_e21ec9674d.tar.gz"})
+
     def test_the_suite_gets_its_cores_as_threads(self):
         inputs = inputs_at()
         text = jobs.submit_text("suite_patched", jobs.manifest("suite_patched", inputs, jobs.JOB_SCALE), inputs)
@@ -521,6 +533,11 @@ class TestJobSelection(TempCase):
         with mock.patch.object(jobs.Inputs, "check"), mock.patch("builtins.print"):
             self.assertEqual(jobs.main(argv), 0)
         self.assertEqual((run_dir / "jobs.txt").read_text(encoding="utf-8").split(), list(jobs.JOBS))
+
+    def test_the_launcher_can_reuse_a_build_and_leave_the_waiting(self):
+        text = (LAL / "launch_xphm_tests.sh").read_text(encoding="utf-8")
+        self.assertIn('== "lal_$PATCH10.tar.gz" ]] || fail', text)
+        self.assertLess(text.index('NO_WAIT:-0}" == 1'), text.index('bash "$HERE/finish_xphm_tests.sh" "$RUN_DIR"'))
 
     def test_the_launcher_hands_on_its_jobs_and_the_pr_checks_name_real_ones(self):
         self.assertIn('${XPHM_JOBS:+--jobs "$XPHM_JOBS"}', (LAL / "launch_xphm_tests.sh").read_text(encoding="utf-8"))
@@ -681,6 +698,27 @@ Path(args[args.index("--output") + 1]).write_text(json.dumps(report))
 sys.exit(3 if failures else 0)
 """
 
+FAKE_REVIEW = """\
+import json, os, sys
+from pathlib import Path
+
+args = sys.argv[1:]
+assert args[0] == "run", args
+output = Path(args[args.index("--output-dir") + 1])
+failures = int(os.environ.get("FAKE_REVIEW_FAILURES", "0"))
+output.mkdir(parents=True, exist_ok=True)
+stress = {"args": args, "seconds": 50.0, "failures": failures, "chunks": 4, "chunks_missing": [], "stalled": False, "library_path": os.environ.get("LD_LIBRARY_PATH"), "kinds": {}}
+(output / "stress.json").write_text(json.dumps(stress))
+tally = {"draws": 200, "outcomes": {"within_rtol": 190, "exact": 10}, "failures": failures, "difference": {"max": 2e-13, "q50": 1e-14, "n": 190}, "mismatch": {"max": 1e-25, "q50": 1e-28, "n": 190}, "speedup": {"q50": 5.0}, "settings": {}}
+page = output / "page"
+page.mkdir()
+(page / "summary.json").write_text(json.dumps({"host": "node1", "chunks_missing": 0, "ok": not failures, "kinds": {"dingo": tally, "wide": tally}}))
+(page / "review.md").write_text("# Review\\n")
+(page / "differences.png").write_bytes(b"png")
+(output / "records.jsonl.gz").write_bytes(b"records")
+sys.exit(3 if failures else 0)
+"""
+
 
 class TestDryRun(TempCase):
     """The chain on the real manifests, job script and collection, with stand-in scripts."""
@@ -697,7 +735,8 @@ class TestDryRun(TempCase):
             "baseline_run.py": FAKE_BASELINE_RUN,
             "compare_results.py": FAKE_COMPARE,
             "run_suite.py": FAKE_RUN_SUITE,
-            "stress_multiphase.py": FAKE_STRESS
+            "stress_multiphase.py": FAKE_STRESS,
+            "review_multiphase.py": FAKE_REVIEW
         }
         for script, text in scripts.items():
             write(run_dir / "scripts" / script, text)
@@ -757,7 +796,28 @@ class TestDryRun(TempCase):
         self.assertIn("Per injection", text)
         self.assertIn("DINGO suite: Upstream", text)
         self.assertIn("failing on upstream too: tests.core.test_compile", text)
+        self.assertIn("review on node1: passed", text)
+        self.assertIn("largest difference 2.00e-13, largest mismatch 1.00e-25, median speed-up 5.00x", text)
+        page = self.base / "results" / "review" / "review" / "page"
+        self.assertTrue((page / "review.md").is_file())
+        self.assertTrue((page / "differences.png").is_file())
+        self.assertFalse((self.base / "results" / "review" / "review" / "records.jsonl.gz").exists())  # stays in RUN_DIR
         json.dumps(summary)
+
+    def test_review_failures_fail_the_test(self):
+        run_dir, codes = self.run_all({"FAKE_REVIEW_FAILURES": "2"})
+        self.assertEqual(codes["review"].returncode, 3)
+        self.assertIn("review: 2 failures", self.summarise(run_dir)["problems"])
+
+    def test_the_review_task_runs_the_review_with_the_patched_lal(self):
+        run_dir, _ = self.run_all()
+        stress = json.loads((run_dir / "review" / "out" / "review" / "stress.json").read_text(encoding="utf-8"))
+        arguments = stress["args"]
+        self.assertEqual(arguments[0], "run")
+        self.assertEqual(Path(arguments[arguments.index("--lal-site") + 1]).parts[-2:], ("lal_e21ec9674d", "python"))
+        self.assertEqual(arguments[arguments.index("--seed") + 1], "2")  # not the stress test's seed
+        self.assertEqual(arguments[arguments.index("--dingo-draws") + 1], "20000")
+        self.assertEqual(Path(stress["library_path"]).parts[-2:], ("lal_e21ec9674d", "lib"))
 
     def test_the_timings_are_paired_within_a_job(self):
         run_dir, _ = self.run_all()
@@ -976,7 +1036,13 @@ class TestCollectPieces(TempCase):
     def test_stopping_at_the_memory_limit_is_a_problem(self):
         stress = {"failures": 0, "stalled": False, "stopped_for_memory": True, "peak_total_resident_gb": 41.2}
         job = {"finished": True, "tasks": {"stress": {"kind": "stress", "verdict": "disagrees", "stress": stress}}}
-        self.assertEqual(collect.judge({"stress": job}, None), ["stress: Stopped at its memory limit, with 41.2 GB held", "suite: No junit report from both LALs"])
+        # A run without suite jobs needs no suite reports.
+        self.assertEqual(collect.judge({"stress": job}, None), ["stress: Stopped at its memory limit, with 41.2 GB held"])
+
+    def test_the_review_s_stress_report_is_judged_too(self):
+        stress = {"failures": 2, "stalled": False, "stopped_for_memory": False}
+        job = {"finished": True, "tasks": {"review": {"kind": "review", "verdict": "disagrees", "stress": stress}}}
+        self.assertEqual(collect.judge({"review": job}, None), ["review: 2 failures"])
 
     def test_a_stress_test_that_broke_is_still_a_problem(self):
         job = {"finished": True, "tasks": {"stress": {"kind": "stress", "verdict": "failed", "exit_code": 1}}}
@@ -1055,6 +1121,10 @@ class FakeLS:
         self.unstable = unstable
         self.epoch = epoch
         self.conversion_raises = conversion_raises
+
+    @staticmethod
+    def SimNoisePSDaLIGOZeroDetHighPower(frequency):
+        return 1.0
 
     def SimInspiralTransformPrecessingNewInitialConditions(self, *args):
         if self.conversion_raises:
@@ -1233,6 +1303,50 @@ class TestStressOutcomes(unittest.TestCase):
 
 
 @unittest.skipUnless(HAVE_NUMPY, "needs numpy")
+class TestStressMismatch(unittest.TestCase):
+    def test_keeps_its_precision_where_the_routes_agree_to_round_off(self):
+        x = np.exp(1j * np.linspace(0, 20, 500)) * np.linspace(1, 2, 500)
+        for phase in (1e-9, 1e-6, 1e-2):
+            exact = 2 * np.sin(phase / 2) ** 2  # 1 - cos(phase), for a waveform turned by a phase
+            value = stress.worst_mismatch(x[None, :], (x * np.exp(1j * phase))[None, :], np.ones(500))
+            self.assertAlmostEqual(value / exact, 1.0, places=6, msg=phase)
+
+    def test_agrees_with_one_minus_the_overlap_where_that_is_accurate(self):
+        a = np.exp(1j * np.linspace(0, 20, 500)) * np.linspace(1, 2, 500)
+        b = a * (1 + 0.01 * np.cos(np.linspace(0, 7, 500))) * np.exp(0.02j)
+        weights = np.linspace(0.5, 1.5, 500)
+        overlap = np.sum((np.conj(a) * b).real * weights) / np.sqrt(np.sum(np.abs(a) ** 2 * weights) * np.sum(np.abs(b) ** 2 * weights))
+        self.assertAlmostEqual(stress.worst_mismatch(a[None, :], b[None, :], weights) / (1 - overlap), 1.0, places=8)
+
+    def test_the_worst_row_counts_and_empty_rows_give_nan(self):
+        a = np.ones((3, 8), dtype=complex)
+        b = a.copy()
+        b[1] *= np.exp(1e-3j)
+        self.assertAlmostEqual(stress.worst_mismatch(a, b, np.ones(8)), 2 * np.sin(5e-4) ** 2)
+        self.assertTrue(np.isnan(stress.worst_mismatch(np.zeros((1, 4), complex), np.zeros((1, 4), complex), np.ones(4))))
+
+    def test_the_weights_cover_the_band_and_are_computed_once(self):
+        calls = []
+        LS = SimpleNamespace(SimNoisePSDaLIGOZeroDetHighPower=lambda frequency: calls.append(frequency) or 2.0 * frequency)
+        stress._psd_weights.clear()
+        self.addCleanup(stress._psd_weights.clear)
+        weights = stress.psd_weights(LS, 1.0, 8, 2.0, 5.0)
+        np.testing.assert_allclose(weights, [0, 0, 1 / 4, 1 / 6, 1 / 8, 1 / 10, 0, 0])
+        stress.psd_weights(LS, 1.0, 8, 2.0, 5.0)
+        self.assertEqual(calls, [2.0, 3.0, 4.0, 5.0])
+        self.assertIsNone(stress.psd_weights(LS, 1.0, 8, 20.0, 50.0))
+
+    def test_evaluate_gives_the_mismatch_only_when_asked_and_in_band(self):
+        self.addCleanup(stress._psd_weights.clear)
+        draw = {**stress.dingo_draw(np.random.default_rng(1)), "f_min": 0.5, "f_max": 3.0}
+        record = stress.evaluate(FakeLal, FakeLS(error=1e-6), draw, 1e-3, with_mismatch=True)
+        self.assertEqual(record["outcome"], "within_rtol")
+        self.assertTrue(0.0 <= record["mismatch"] < 1e-20)  # the fake's routes differ by a scale only
+        self.assertIsNone(stress.evaluate(FakeLal, FakeLS(), draw, 1e-10)["mismatch"])
+        self.assertIsNone(stress.evaluate(FakeLal, FakeLS(), stress.dingo_draw(np.random.default_rng(1)), 1e-10, with_mismatch=True)["mismatch"])  # 20 Hz is above the fake's bins
+
+
+@unittest.skipUnless(HAVE_NUMPY, "needs numpy")
 class TestLeakCheck(unittest.TestCase):
     def test_growth_per_call_by_window(self):
         self.assertEqual(leak.growth_per_call([1000, 1400, 1600, 1800], 100), [4.0, 2.0, 2.0])
@@ -1337,6 +1451,18 @@ class TestStressRun(TempCase):
         self.assertEqual(report["chunks_missing"], [])
         self.assertGreater(report["kinds"]["dingo"]["speedup_of_sums"], 0.0)
         self.assertEqual(os.environ["LAL_DEBUG_LEVEL"], "0")
+
+    def test_records_hold_every_draw_with_its_parameters(self):
+        records = self.base / "records.jsonl.gz"
+        code, report = self.run_stress("--dingo-draws", "400", "--wide-draws", "75", "--num-processes", "1", "--records", str(records))
+        self.assertEqual(code, 0)
+        with gzip.open(records, "rt", encoding="utf-8") as handle:
+            lines = [json.loads(line) for line in handle]
+        self.assertEqual(len(lines), 475)
+        self.assertEqual(sum(line["kind"] == "wide" for line in lines), 75)
+        for key in ("chunk", "position", "outcome", "difference", "mismatch", "single_seconds", "multi_seconds", "m1", "theta_jn", "dictionary"):
+            self.assertIn(key, lines[0])
+        self.assertNotIn("records", report["kinds"]["dingo"])
 
     def test_a_lost_chunk_is_a_failed_run(self):
         code, report = self.run_stress("--dingo-draws", "400", "--wide-draws", "0", "--stall-minutes", "0.002", lose_first=True)

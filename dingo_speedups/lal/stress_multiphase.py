@@ -29,6 +29,12 @@ Spins are converted as DINGO does with spin_conversion_phase = 0. Each set ends 
 A worker that crashes loses its chunk of draws. The chunks are seeded by kind and index, so a
 missing one can be replayed. Reports are written as the run goes.
 
+--records FILE also writes one line of JSON per draw (gzipped), with its parameters, outcome,
+difference, times, and the mismatch between the routes: The largest over phases and h+, hx, with
+aLIGO's design sensitivity from f_min to f_max, not maximised over time or phase. It is computed
+from the difference of the two waveforms, so that it keeps its precision at round-off, where
+1 - overlap would not. review_multiphase.py plots them.
+
 Memory: Each chunk records how much its worker's resident memory grew, apart for a worker's first
 chunk, where the allocator settles in, so a leak shows as growth per draw in the later chunks.
 --max-tasks-per-worker replaces each worker after that many chunks, which bounds any growth, and
@@ -41,6 +47,7 @@ from __future__ import annotations
 
 import argparse
 import faulthandler
+import gzip
 import json
 import math
 import multiprocessing
@@ -236,12 +243,46 @@ def lal_arguments(lal, LS, draw: dict) -> tuple:
     return head, tail, phases
 
 
-def evaluate(lal, LS, draw: dict, rtol: float) -> dict:
-    """Both routes on one parameter set: {"outcome", "difference", "single_seconds", "multi_seconds", ...}."""
+_psd_weights: Dict[tuple, Optional[np.ndarray]] = {}
+
+
+def psd_weights(LS, delta_f: float, length: int, f_min: float, f_max: float) -> Optional[np.ndarray]:
+    """1 / S_n(f) of aLIGO's design sensitivity at the bins from f_min to f_max, 0 at the others, or
+    None if no bin is in that band. Kept per setting, which the draws share."""
+    key = (delta_f, length, f_min, f_max)
+    if key not in _psd_weights:
+        frequencies = np.arange(length) * delta_f
+        band = (frequencies >= f_min) & (frequencies <= f_max) & (frequencies > 0)
+        weights = np.zeros(length)
+        weights[band] = [1.0 / LS.SimNoisePSDaLIGOZeroDetHighPower(float(f)) for f in frequencies[band]]
+        _psd_weights[key] = weights if band.any() else None
+    return _psd_weights[key]
+
+
+def worst_mismatch(rows_a: np.ndarray, rows_b: np.ndarray, weights: np.ndarray) -> float:
+    """The largest mismatch 1 - <a, b> / (|a| |b|) between matching rows, <x, y> = sum Re(conj(x) y)
+    weights. As (|a - b|^2 - (|a| - |b|)^2) / (2 |a| |b|), with |a| - |b| = <a - b, a + b> / (|a| + |b|),
+    which is the same but keeps its precision where a and b agree to round-off. NaN for empty rows."""
+
+    def inner(x, y):
+        return np.sum((np.conj(x) * y).real * weights, axis=-1)
+
+    difference = rows_a - rows_b
+    norm_a, norm_b = np.sqrt(inner(rows_a, rows_a)), np.sqrt(inner(rows_b, rows_b))
+    with np.errstate(divide="ignore", invalid="ignore"):
+        norm_gap = inner(difference, rows_a + rows_b) / (norm_a + norm_b)
+        values = (inner(difference, difference) - norm_gap**2) / (2 * norm_a * norm_b)
+    values = values[np.isfinite(values)]
+    return float(max(values.max(), 0.0)) if values.size else math.nan
+
+
+def evaluate(lal, LS, draw: dict, rtol: float, with_mismatch: bool = False) -> dict:
+    """Both routes on one parameter set: {"outcome", "difference", "single_seconds", "multi_seconds", ...},
+    with "mismatch" too if asked for (None where the routes gave nothing to compare)."""
     try:
         head, tail, phases = lal_arguments(lal, LS, draw)
     except Exception as error:
-        return {"outcome": "no_spins", "difference": 0.0, "single_seconds": 0.0, "multi_seconds": 0.0, "single_error": str(error), "multi_error": None}
+        return {"outcome": "no_spins", "difference": 0.0, "single_seconds": 0.0, "multi_seconds": 0.0, "single_error": str(error), "multi_error": None, "mismatch": None}
 
     single_error, multi_error = None, None
     hp, hc, first, rows_p, rows_c, multi_first = [], [], None, None, None, None
@@ -264,13 +305,17 @@ def evaluate(lal, LS, draw: dict, rtol: float) -> dict:
         multi_error = str(error)
     end = time.perf_counter()
 
-    difference, same_series, unstable_single, unstable_multi = 0.0, False, False, False
+    difference, same_series, unstable_single, unstable_multi, mismatch = 0.0, False, False, False, None
     if single_error is None and multi_error is None:
         hp, hc = np.array(hp), np.array(hc)
         difference = max(relative_difference(hp, rows_p), relative_difference(hc, rows_c))
         same_series = metadata(first) == metadata(multi_first) and np.array_equal(multi_first.data.data, rows_p[0])
         unstable_single = bool(max(np.abs(hp).max(), np.abs(hc).max()) > UNSTABLE_ABOVE)
         unstable_multi = bool(max(np.abs(rows_p).max(), np.abs(rows_c).max()) > UNSTABLE_ABOVE)
+        if with_mismatch and not (unstable_single or unstable_multi) and hp.shape == rows_p.shape and hc.shape == rows_c.shape:
+            weights = psd_weights(LS, first.deltaF, hp.shape[-1], draw["f_min"], draw["f_max"])
+            if weights is not None:
+                mismatch = max(worst_mismatch(hp, rows_p, weights), worst_mismatch(hc, rows_c, weights))
     outcome = classify(single_error, multi_error, difference, same_series, unstable_single, unstable_multi, rtol)
     return {
         "outcome": outcome,
@@ -278,7 +323,8 @@ def evaluate(lal, LS, draw: dict, rtol: float) -> dict:
         "single_seconds": middle - start,
         "multi_seconds": end - middle,
         "single_error": single_error,
-        "multi_error": multi_error
+        "multi_error": multi_error,
+        "mismatch": mismatch
     }
 
 
@@ -368,8 +414,15 @@ _lal = None
 _LS = None
 _seed = 0
 _rtol = 0.0
+_records = False
 # Chunks this worker has run, for telling its first chunk from the later ones.
 _chunks_done = 0
+
+
+def draw_record(kind: str, index: int, position: int, draw: dict, record: dict) -> dict:
+    """One line of --records: Where the draw is in the plan, its parameters, and what the routes did."""
+    keep = ("outcome", "difference", "mismatch", "single_seconds", "multi_seconds", "single_error", "multi_error")
+    return {"kind": kind, "chunk": index, "position": position, **draw, **{key: record.get(key) for key in keep}}
 
 
 def run_chunk(chunk: Tuple[str, int, int]) -> Tuple[str, int, dict]:
@@ -377,10 +430,16 @@ def run_chunk(chunk: Tuple[str, int, int]) -> Tuple[str, int, dict]:
     kind, index, draws = chunk
     rng = np.random.default_rng([_seed, KINDS.index(kind), index])
     tally = new_tally()
+    records = []
     before = resident_kb()
-    for _ in range(draws):
+    for position in range(draws):
         draw = DRAWS[kind](rng)
-        add_to_tally(tally, draw, evaluate(_lal, _LS, draw, _rtol))
+        record = evaluate(_lal, _LS, draw, _rtol, with_mismatch=_records)
+        add_to_tally(tally, draw, record)
+        if _records:
+            records.append(draw_record(kind, index, position, draw, record))
+    if _records:
+        tally["records"] = records
     after = resident_kb()
     if before is not None and after is not None:
         which = "first" if _chunks_done == 0 else "later"
@@ -403,7 +462,7 @@ def write_report(path: Path, report: dict) -> None:
 
 
 def main(argv=None) -> int:
-    global _lal, _LS, _seed, _rtol
+    global _lal, _LS, _seed, _rtol, _records
     faulthandler.enable()
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--lal-site", required=True, type=Path)
@@ -417,6 +476,7 @@ def main(argv=None) -> int:
     parser.add_argument("--max-tasks-per-worker", type=int, default=0, help="Replace each worker after this many chunks (0: never)")
     parser.add_argument("--memory-limit-gb", type=float, default=0.0, help="Stop once all the processes hold this much (0: no limit)")
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--records", type=Path, help="Also write each draw, with the mismatch, to this .jsonl.gz")
     args = parser.parse_args(argv)
 
     os.environ["LAL_DEBUG_LEVEL"] = "0"  # refused parameters are expected, and would fill the log
@@ -433,7 +493,9 @@ def main(argv=None) -> int:
     if outside:
         print(f"LAL FAILED: LAL's libraries are not those shipped with {lal_site}: {outside}", file=sys.stderr)
         return 1
-    _lal, _LS, _seed, _rtol = lal, LS, args.seed, args.rtol
+    _lal, _LS, _seed, _rtol, _records = lal, LS, args.seed, args.rtol, args.records is not None
+    if args.records is not None:
+        args.records.unlink(missing_ok=True)
 
     chunks = chunk_plan(args.dingo_draws, args.wide_draws, args.seed)
     tallies = {kind: new_tally() for kind in KINDS}
@@ -472,6 +534,10 @@ def main(argv=None) -> int:
             except multiprocessing.TimeoutError:
                 continue
             pending.discard((kind, index))
+            records = tally.pop("records", None)
+            if records:
+                with gzip.open(args.records, "at", encoding="utf-8") as handle:
+                    handle.write("".join(json.dumps(record) + "\n" for record in records))
             merge_tallies(tallies[kind], tally)
             last_result = time.monotonic()
             if last_result - last_report > 60:

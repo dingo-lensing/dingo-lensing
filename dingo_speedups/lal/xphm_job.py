@@ -13,6 +13,8 @@ timings of different setups on one node can be compared directly. Kinds of task:
 * compare: compare_results.py on two importance_sampling tasks of this job.
 * suite: run_suite.py, DINGO's own tests.
 * stress: stress_multiphase.py.
+* review: review_multiphase.py run, the stress test with a record of every draw, then the plots and
+  the page for the LALSuite review.
 
 The patched LAL comes as a pack_lal.py tarball, unpacked once. Tasks that use it get its python/
 folder first on sys.path and its lib/ folder as LD_LIBRARY_PATH: Execute nodes have no /home, where
@@ -22,7 +24,7 @@ One task's failure does not stop the others. Everything comes back in out/: A fo
 its output and reports, and job.json, rewritten after each task.
 
 Exit code 0 if every task that must pass did, 3 if all ran but a comparison or the stress test
-disagrees, 1 if a task or this script broke.
+disagrees (or the review, which is one), 1 if a task or this script broke.
 """
 from __future__ import annotations
 
@@ -43,7 +45,7 @@ HERE = Path(__file__).resolve().parent
 OUT = Path("out")
 WORK = Path("work")
 # The exit code with which a task says that it ran and the answer is no.
-DISAGREES = {"compare": 1, "stress": 3}
+DISAGREES = {"compare": 1, "stress": 3, "review": 3}
 KEPT_FILES = ("baseline.json", "importance_sampling.hdf5")
 
 
@@ -156,6 +158,33 @@ def stress_command(task: dict, lal_root: Path) -> List[str]:
     ]
 
 
+def review_command(task: dict, lal_root: Path) -> List[str]:
+    return [
+        sys.executable,
+        "-I",
+        str(find_script("review_multiphase.py")),
+        "run",
+        "--lal-site",
+        str(lal_root / "python"),
+        "--dingo-draws",
+        str(task["dingo_draws"]),
+        "--wide-draws",
+        str(task["wide_draws"]),
+        "--num-processes",
+        str(task["num_processes"]),
+        "--seed",
+        str(task["seed"]),
+        "--max-minutes",
+        str(task["max_minutes"]),
+        "--max-tasks-per-worker",
+        str(task.get("max_tasks_per_worker", 0)),
+        "--memory-limit-gb",
+        str(task.get("memory_limit_gb", 0.0)),
+        "--output-dir",
+        str((OUT / task["name"]).resolve())
+    ]
+
+
 def task_environment(task: dict, lal_root: Optional[Path]) -> Dict[str, str]:
     environment = dict(os.environ)
     environment.update(task.get("environment", {}))
@@ -203,6 +232,8 @@ def run_task(task: dict, manifest: dict, lal_root: Optional[Path], records: Dict
         command = suite_command(task, unpack(Path(task["tarball"]), directory), lal_root)
     elif kind == "stress":
         command = stress_command(task, lal_root)
+    elif kind == "review":
+        command = review_command(task, lal_root)
     else:
         raise ValueError(f"Unknown kind of task: {kind}")
 

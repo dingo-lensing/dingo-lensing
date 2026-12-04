@@ -223,6 +223,9 @@ def collect_job(run_dir: Path, destination: Path, job: str) -> dict:
         stress = read_json(task_out / "stress.json")
         if stress is not None:
             task_summary["stress"] = stress
+        if (task_out / "page").is_dir():  # the review's page and plots; its records stay in RUN_DIR
+            shutil.copytree(task_out / "page", task_target / "page", dirs_exist_ok=True)
+            task_summary["review"] = read_json(task_out / "page" / "summary.json")
         summary["tasks"][task] = task_summary
     return summary
 
@@ -322,16 +325,20 @@ def judge(jobs: Dict[str, dict], suites: Optional[dict], build: Optional[dict] =
                 continue  # its report's own problems follow
             if record.get("must_pass", True) and record.get("verdict") != "passed":
                 problems.append(f"{name}: {task} {record.get('verdict')}: {record.get('error') or record.get('reason') or 'exit ' + str(record.get('exit_code'))}")
-    stress = jobs.get("stress", {}).get("tasks", {}).get("stress", {}).get("stress")
-    if stress is not None:
-        if stress.get("failures"):
-            problems.append(f"stress: {stress['failures']} failures")
-        if stress.get("stalled"):
-            problems.append(f"stress: Chunks lost, probably to a crash: {stress.get('chunks_missing')}")
-        if stress.get("stopped_for_memory"):
-            problems.append(f"stress: Stopped at its memory limit, with {stress.get('peak_total_resident_gb', 0):.1f} GB held")
+    for name, job in jobs.items():  # the stress test's report, and the review's, which is one too
+        for record in job.get("tasks", {}).values():
+            stress = record.get("stress")
+            if stress is None:
+                continue
+            if stress.get("failures"):
+                problems.append(f"{name}: {stress['failures']} failures")
+            if stress.get("stalled"):
+                problems.append(f"{name}: Chunks lost, probably to a crash: {stress.get('chunks_missing')}")
+            if stress.get("stopped_for_memory"):
+                problems.append(f"{name}: Stopped at its memory limit, with {stress.get('peak_total_resident_gb', 0):.1f} GB held")
     if suites is None:
-        problems.append("suite: No junit report from both LALs")
+        if {"suite_release", "suite_patched"} & set(jobs) or not jobs:
+            problems.append("suite: No junit report from both LALs")
     else:
         for key in ("unexpected_failures_release", "unexpected_failures_patched"):
             if suites[key]:
@@ -420,6 +427,17 @@ def render(summary: dict) -> str:
                 lines.append(f"    worker peak {tally['worker_peak_mb']:.0f} MB{growth_text}")
         if "peak_total_resident_gb" in stress:
             lines.append(f"  all processes together up to {stress['peak_total_resident_gb']:.1f} GB (shared pages counted per process)")
+        lines.append("")
+    review_task = jobs.get("review", {}).get("tasks", {}).get("review", {})
+    review = review_task.get("review")
+    if review:
+        lines.append(f"review on {review.get('host')}: {review_task.get('verdict')}, {review.get('chunks_missing')} chunks missing; page in review/review/page/review.md")
+        for kind, tally in review["kinds"].items():
+            difference, mismatch, speedup = tally["difference"], tally["mismatch"], tally["speedup"]
+            largest = f"{difference['max']:.2e}" if "max" in difference else "n/a"
+            worst_mismatch = f"{mismatch['max']:.2e}" if "max" in mismatch else "n/a"
+            median_speedup = f"{speedup['q50']:.2f}x" if "q50" in speedup else "n/a"
+            lines.append(f"  {kind}: {tally['draws']} draws, {tally['outcomes']}, largest difference {largest}, largest mismatch {worst_mismatch}, median speed-up {median_speedup}")
         lines.append("")
     suites = summary.get("suites")
     if suites:

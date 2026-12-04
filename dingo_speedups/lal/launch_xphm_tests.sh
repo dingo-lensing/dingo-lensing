@@ -17,8 +17,10 @@
 #
 # Settings, from the environment: UPSTREAM, PR454, BRANCH and COMBINED (the DINGO commits), LALBUILD,
 # PRIORITY (default 50), RUNS (default ~/dingo-speedups-runs/xphm), WAIT_HOURS (default 48),
-# PREFLIGHT_ONLY, XPHM_JOBS (comma-separated jobs of make_xphm_jobs.py; default all); PROPOSAL,
-# MODEL and EVENT_DATA as in ../baseline/launch_baseline.sh; the rest in ../common.sh.
+# PREFLIGHT_ONLY, XPHM_JOBS (comma-separated jobs of make_xphm_jobs.py; default all), REUSE_LAL (a
+# pack_lal.py tarball of the current patch to use instead of packing LALBUILD's build), NO_WAIT=1
+# (exit once the jobs are submitted; collect later with finish_xphm_tests.sh); PROPOSAL, MODEL and
+# EVENT_DATA as in ../baseline/launch_baseline.sh; the rest in ../common.sh.
 set -euo pipefail
 
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../common.sh"
@@ -37,7 +39,13 @@ RUNS="${RUNS:-$HOME/dingo-speedups-runs/xphm}"
 
 step "Checks"
 command -v condor_submit > /dev/null || fail "condor_submit not found: Run this on a CIT access point"
-require_current_lal_build "$LALBUILD"
+PATCH10="$(sha256sum "$HERE/xphm_multiphase.patch" | cut -c1-10)"
+if [[ -n "${REUSE_LAL:-}" ]]; then
+    [[ -f "$REUSE_LAL" ]] || fail "Not found: $REUSE_LAL"
+    [[ "$(basename "$REUSE_LAL")" == "lal_$PATCH10.tar.gz" ]] || fail "$REUSE_LAL is not a build of the current patch (lal_$PATCH10.tar.gz)"
+else
+    require_current_lal_build "$LALBUILD"
+fi
 for file in "$MODEL" "$EVENT_DATA" "$PROPOSAL"; do
     [[ -f "$file" ]] || fail "Not found: $file (set MODEL, EVENT_DATA or PROPOSAL)"
 done
@@ -77,11 +85,16 @@ pack_commit "$BRANCH"
 BRANCH_TARBALL="$PACKED"
 pack_commit "$COMBINED"
 COMBINED_TARBALL="$PACKED"
-"$PYTHON" -I "$HERE/pack_lal.py" --env "$LALBUILD/env" --built "$LALBUILD/BUILT.txt" --output-dir "$RUN_DIR" | tee "$RUN_DIR/lal_pack.json"
+if [[ -n "${REUSE_LAL:-}" ]]; then
+    cp "$REUSE_LAL" "$RUN_DIR/"
+    printf '{"path": "%s", "reused": "%s"}\n' "$RUN_DIR/$(basename "$REUSE_LAL")" "$(realpath "$REUSE_LAL")" | tee "$RUN_DIR/lal_pack.json"
+else
+    "$PYTHON" -I "$HERE/pack_lal.py" --env "$LALBUILD/env" --built "$LALBUILD/BUILT.txt" --output-dir "$RUN_DIR" | tee "$RUN_DIR/lal_pack.json"
+fi
 LAL_TARBALL="$("$PYTHON" -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["path"])' "$RUN_DIR/lal_pack.json")"
 cp "$HERE/xphm_job.py" "$HERE/stress_multiphase.py" "$HERE/check_multiphase.py" "$HERE/check_dingo_multiphase.py" \
     "$HERE/run_suite.py" "$SPEEDUPS/baseline/baseline_run.py" "$SPEEDUPS/baseline/compare_results.py" \
-    "$SPEEDUPS/guard.py" "$RUN_DIR/scripts/"
+    "$SPEEDUPS/guard.py" "$HERE/review_multiphase.py" "$RUN_DIR/scripts/"
 
 step "Manifests and submit files"
 "$PYTHON" -I "$HERE/make_xphm_jobs.py" --run-dir "$RUN_DIR" --image-url "$URL" \
@@ -150,4 +163,9 @@ for job in $(cat "$RUN_DIR/jobs.txt"); do
     (cd "$RUN_DIR/$job" && condor_submit job.sub) | tee "$RUN_DIR/$job/submit.txt"
 done
 
+if [[ "${NO_WAIT:-0}" == 1 ]]; then
+    step "Submitted; nothing waits here (NO_WAIT=1)"
+    echo "Once condor_q no longer shows them: bash $HERE/finish_xphm_tests.sh $RUN_DIR"
+    exit 0
+fi
 bash "$HERE/finish_xphm_tests.sh" "$RUN_DIR"

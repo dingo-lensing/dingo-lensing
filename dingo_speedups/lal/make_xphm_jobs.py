@@ -11,6 +11,9 @@ The jobs (each runs xphm_job.py on its manifest):
 * suite_release, suite_patched: DINGO's own tests at the merged branch, with each LAL.
 * suite_upstream: DINGO's own tests at upstream, with the release LAL: The failures the branch
   inherits, for collect_xphm_tests.py.
+* review: review_multiphase.py, the stress test's two kinds of parameter set with a record of each
+  draw (a seed of its own, so not the stress test's first draws), and the plots and page for the
+  LALSuite review.
 
 Each job has a folder in the run folder with manifest.json and job.sub. The pre-flight's manifests
 go in preflight/: The same tasks, smaller, with the data files at their absolute paths. --jobs
@@ -46,7 +49,8 @@ SCRIPTS = (
     "stress_multiphase.py",
     "check_multiphase.py",
     "check_dingo_multiphase.py",
-    "run_suite.py"
+    "run_suite.py",
+    "review_multiphase.py"
 )
 # Task name, DINGO, patched LAL, waveform route. On the release LAL the function does not exist.
 LADDER = (
@@ -79,8 +83,8 @@ COMPARISONS = (
     ("upstream_release", "combined_patched_nine", ROUND_OFF, False)
 )
 FULL_COMPARISONS = (("full_upstream_release", "full_combined_patched_one", ROUND_OFF, False),)
-JOBS = ("ladder_forward", "ladder_reverse", "full", "stress", "suite_release", "suite_patched", "suite_upstream")
-PREFLIGHT_JOBS = ("ladder_forward", "full", "stress", "suite_release", "suite_patched")
+JOBS = ("ladder_forward", "ladder_reverse", "full", "stress", "suite_release", "suite_patched", "suite_upstream", "review")
+PREFLIGHT_JOBS = ("ladder_forward", "full", "stress", "suite_release", "suite_patched", "review")
 
 
 @dataclass(frozen=True)
@@ -96,6 +100,7 @@ class Scale:
     stress_memory_limit_gb: float = 0.0
     stress_tasks_per_worker: int = 0
     stress_processes: int = 0  # 0: num_processes
+    review_draws: int = 0  # of each kind
 
 
 # The suite has two failures that upstream main has too, so its exit code decides nothing here;
@@ -103,8 +108,8 @@ class Scale:
 # The stress test stops itself below its memory request, so that a hold cannot lose its report, and
 # replaces its workers every few chunks; the pre-flight after every chunk, to try that. It runs on
 # 16 cores, which needs no paired timing and finds a slot sooner than a whole node.
-JOB_SCALE = Scale(50_000, 5_000, 32, 1_000_000, 200_000, 240.0, (), False, 42.0, 10, 16)
-PREFLIGHT_SCALE = Scale(500, 500, 4, 400, 100, 5.0, ("tests/gw/waveform_generator/test_wfg_m.py",), True, 0.0, 1, 4)
+JOB_SCALE = Scale(50_000, 5_000, 32, 1_000_000, 200_000, 240.0, (), False, 42.0, 10, 16, review_draws=20_000)
+PREFLIGHT_SCALE = Scale(500, 500, 4, 400, 100, 5.0, ("tests/gw/waveform_generator/test_wfg_m.py",), True, 0.0, 1, 4, review_draws=200)
 # A few wide parameter sets take hundreds of MB for one call (long inspirals with SpinTaylor angles),
 # and glibc keeps a process's high-water mark for blocks below its dynamic mmap threshold: 32 workers
 # held 19 GB after under 3 minutes (4 November), with no leak (leak_check.py). A fixed threshold
@@ -128,7 +133,8 @@ RESOURCES = {
     "stress": Resources(16, 48, 10),
     "suite_release": Resources(8, 32, 12, threads=8),
     "suite_patched": Resources(8, 32, 12, threads=8),
-    "suite_upstream": Resources(8, 32, 12, threads=8)
+    "suite_upstream": Resources(8, 32, 12, threads=8),
+    "review": Resources(16, 48, 10)
 }
 
 
@@ -221,6 +227,22 @@ def manifest_tasks(job: str, inputs: Inputs, scale: Scale, preflight: bool) -> L
                 "wide_draws": scale.wide_draws,
                 "num_processes": scale.stress_processes or scale.num_processes,
                 "seed": inputs.seed,
+                "max_minutes": scale.max_minutes,
+                "memory_limit_gb": scale.stress_memory_limit_gb,
+                "max_tasks_per_worker": scale.stress_tasks_per_worker,
+                "environment": dict(STRESS_ENVIRONMENT)
+            }
+        ]
+    if job == "review":
+        return [
+            {
+                "kind": "review",
+                "name": "review",
+                "lal": True,
+                "dingo_draws": scale.review_draws,
+                "wide_draws": scale.review_draws,
+                "num_processes": scale.stress_processes or scale.num_processes,
+                "seed": inputs.seed + 1,
                 "max_minutes": scale.max_minutes,
                 "memory_limit_gb": scale.stress_memory_limit_gb,
                 "max_tasks_per_worker": scale.stress_tasks_per_worker,

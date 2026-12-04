@@ -106,7 +106,7 @@ PR_TARBALL="$PACKED"
 cp "$HERE/xphm_job.py" "$HERE/stress_multiphase.py" "$HERE/check_multiphase.py" "$HERE/check_dingo_multiphase.py" \
     "$HERE/run_suite.py" "$SPEEDUPS/baseline/baseline_run.py" "$SPEEDUPS/baseline/compare_results.py" \
     "$SPEEDUPS/guard.py" "$HERE/build_lal_job.sh" "$HERE/pack_lal.py" "$HERE/run_preflights.py" \
-    "$HERE/xphm_multiphase.patch" "$RUN_DIR/scripts/"
+    "$HERE/xphm_multiphase.patch" "$HERE/review_multiphase.py" "$RUN_DIR/scripts/"
 PATCH10="$(sha256sum "$RUN_DIR/scripts/xphm_multiphase.patch" | cut -c1-10)"
 LAL_TARBALL="$RUN_DIR/build/out/lal_$PATCH10.tar.gz"
 

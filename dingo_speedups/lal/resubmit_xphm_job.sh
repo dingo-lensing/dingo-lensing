@@ -35,7 +35,7 @@ for name in out job.log job.out job.err submit.txt; do
 done
 cp "$HERE/xphm_job.py" "$HERE/stress_multiphase.py" "$HERE/check_multiphase.py" "$HERE/check_dingo_multiphase.py" \
     "$HERE/run_suite.py" "$SPEEDUPS/baseline/baseline_run.py" "$SPEEDUPS/baseline/compare_results.py" \
-    "$SPEEDUPS/guard.py" "$RUN_DIR/scripts/"
+    "$SPEEDUPS/guard.py" "$HERE/review_multiphase.py" "$RUN_DIR/scripts/"
 "$PYTHON" -I "$HERE/make_xphm_jobs.py" --rewrite "$RUN_DIR" "$JOB"
 grep -E "^request_(cpus|memory|disk)" "$RUN_DIR/$JOB/job.sub"
 
