@@ -8,6 +8,16 @@ _LENS_CODE_MODULES = {
     "modwaveforms": "dingo_lensing.modwaveforms_amplification",
     "gravelamps": "dingo_lensing.gravelamps_amplification"
 }
+# Extra guidance appended to the ImportError for lens codes that are optional
+# dependencies (see the README).
+_INSTALL_HINTS = {
+    "gravelamps": (
+        ": Gravelamps is an optional dependency, install it from conda-forge "
+        "(`conda install -c conda-forge gravelamps`, Python 3.10/3.11 only) "
+        "or build its C++ libraries and run `pip install -e \".[gravelamps]\"` "
+        "(see README.md)"
+    ),
+}
 # FIXME: To integrate another lensing code, add a package-specific
 # <code>_amplification.py module exposing get_model(amplification_factor_function,
 # **lens_model_settings), returning an object with resolve(parameters,
@@ -33,9 +43,10 @@ def _import_lens_code_module(lens_model_code: str) -> ModuleType:
     try:
         return import_module(module_name)
     except ImportError as exc:
+        hint = _INSTALL_HINTS.get(lens_model_code, "")
         raise ImportError(
             f"Could not load lens model code '{lens_model_code}' from "
-            f"'{module_name}'. Install its required dependencies."
+            f"'{module_name}'. Install its required dependencies{hint}."
         ) from exc
 
 

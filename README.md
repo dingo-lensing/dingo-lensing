@@ -42,8 +42,25 @@ pip install -e .
 ```
 for the installation
 
-Optional: to use the Gravelamps lens models (`lens_model_code: gravelamps`),
-first build and install the
+### Optional: Gravelamps lens models
+
+To use the Gravelamps lens models (`lens_model_code: gravelamps`), install
+Gravelamps in one of two ways.
+
+**Option 1: conda-forge.** conda-forge provides Gravelamps (the public
+release) for Python 3.10 and 3.11 only, so it cannot be installed into the
+Python 3.13 environment from `environment.yml`. Create a separate environment
+instead:
+```sh
+conda create -n dingo-lensing-gravelamps -c conda-forge python=3.11 gravelamps
+conda activate dingo-lensing-gravelamps
+cd dingo-lensing
+pip install -e .
+```
+Use the plain `pip install -e .` here, not `".[gravelamps]"`, otherwise pip
+will try to rebuild Gravelamps from git over the conda-forge build.
+
+**Option 2: Manual installation.** First build and install the
 [Gravelamps](https://git.ligo.org/link/pre-merger-software/gravelamps) C++
 libraries following its own instructions, then install the extra:
 ```sh
