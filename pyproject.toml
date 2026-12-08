@@ -12,7 +12,10 @@ dependencies = [
     "gwpy",
     "lalsuite>=7.21",
     "bilby==2.6.0",
-    "bilby_pipe==1.8.0",
+    # bilby_pipe 1.8.0 needs python-ligo-lw/ligo-segments, which have no
+    # Python 3.13 wheels and fail to compile; 1.8.1 uses igwn-ligolw instead.
+    "bilby_pipe==1.8.0; python_version < '3.13'",
+    "bilby_pipe==1.8.1; python_version >= '3.13'",
     "dingo-gw==0.9.8",
     "modwaveforms@git+https://github.com/ezquiaga/modwaveforms.git",
 ]

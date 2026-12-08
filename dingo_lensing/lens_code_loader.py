@@ -14,8 +14,8 @@ _INSTALL_HINTS = {
     "gravelamps": (
         ": Gravelamps is an optional dependency, install it from conda-forge "
         "(`conda install -c conda-forge gravelamps`, Python 3.10/3.11 only) "
-        "or build its C++ libraries and run `pip install -e \".[gravelamps]\"` "
-        "(see README.md)"
+        "or build its C++ libraries and run "
+        "`pip install -e \".[gravelamps]\"` (see README.md)"
     ),
 }
 # FIXME: To integrate another lensing code, add a package-specific
