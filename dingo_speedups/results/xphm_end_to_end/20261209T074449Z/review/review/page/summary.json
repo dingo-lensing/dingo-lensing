@@ -1,0 +1,286 @@
+{
+  "host": "node2397",
+  "lal": {
+    "lal": "8.0.1.1",
+    "lalsimulation": "7.0.1.1",
+    "file": "/srv/scratch/work/lal/lal_c788465ba5/python/lalsimulation/__init__.py",
+    "libraries": [
+      "/srv/scratch/work/lal/lal_c788465ba5/lib/libfftw3.so",
+      "/srv/scratch/work/lal/lal_c788465ba5/lib/libfftw3f.so",
+      "/srv/scratch/work/lal/lal_c788465ba5/lib/libgsl.so",
+      "/srv/scratch/work/lal/lal_c788465ba5/lib/liblal.so",
+      "/srv/scratch/work/lal/lal_c788465ba5/lib/liblalsupport.so"
+    ]
+  },
+  "inputs": {
+    "lal_site": "/srv/scratch/work/lal/lal_c788465ba5/python",
+    "dingo_draws": "20000",
+    "wide_draws": "20000",
+    "num_processes": "16",
+    "seed": "2",
+    "rtol": "1e-10",
+    "max_minutes": "240.0",
+    "stall_minutes": "30.0",
+    "max_tasks_per_worker": "10",
+    "memory_limit_gb": "42.0",
+    "output": "/srv/scratch/out/review/stress.json",
+    "records": "/srv/scratch/out/review/records.jsonl.gz"
+  },
+  "seconds": 344.4,
+  "chunks_missing": 0,
+  "ok": true,
+  "kinds": {
+    "dingo": {
+      "draws": 20000,
+      "outcomes": {
+        "exact": 1050,
+        "within_rtol": 18950
+      },
+      "failures": 0,
+      "difference": {
+        "q50": 1.2514352931821806e-15,
+        "q99": 3.2543269040182337e-15,
+        "q99.9": 7.039056642465945e-15,
+        "max": 2.3805874263869965e-14,
+        "n": 18950
+      },
+      "mismatch": {
+        "q50": 5.290628846993307e-31,
+        "q99": 1.1378920682118225e-29,
+        "q99.9": 6.197792148649573e-29,
+        "max": 6.218919732939856e-28,
+        "n": 18950
+      },
+      "mismatch_zero": 0,
+      "speedup": {
+        "q10": 5.16210389744466,
+        "q50": 5.736024946499954,
+        "q90": 6.305912368136973,
+        "max": 13.205414076858576,
+        "n": 18950
+      },
+      "settings": {
+        "default": {
+          "exact": 1050,
+          "within_rtol": 18950
+        }
+      }
+    },
+    "wide": {
+      "draws": 20000,
+      "outcomes": {
+        "exact": 4976,
+        "within_rtol": 15009,
+        "both_raise": 10,
+        "unstable": 5
+      },
+      "failures": 0,
+      "difference": {
+        "q50": 1.7525180127984682e-15,
+        "q99": 3.7273667157159625e-14,
+        "q99.9": 9.712026291319879e-14,
+        "max": 2.8986793187902766e-13,
+        "n": 15009
+      },
+      "mismatch": {
+        "q50": 1.2599786238268728e-30,
+        "q99": 8.187663642756761e-28,
+        "q99.9": 9.73570707826711e-27,
+        "max": 8.254628144837495e-26,
+        "n": 15009
+      },
+      "mismatch_zero": 0,
+      "speedup": {
+        "q10": 1.2084229625588339,
+        "q50": 4.909320723979664,
+        "q90": 7.770278481663028,
+        "max": 17.25587238152492,
+        "n": 15009
+      },
+      "settings": {
+        "mode array (2,1) (3,3) (3,2)": {
+          "exact": 14,
+          "within_rtol": 100
+        },
+        "default": {
+          "exact": 1741,
+          "within_rtol": 10185
+        },
+        "angle multibanding threshold 0": {
+          "exact": 1004
+        },
+        "mode array (2,2) (3,3) (3,2) (4,4)": {
+          "within_rtol": 134,
+          "exact": 25
+        },
+        "mode multibanding threshold 0": {
+          "within_rtol": 906,
+          "exact": 138
+        },
+        "mode array (3,3) (3,2)": {
+          "within_rtol": 80,
+          "exact": 9
+        },
+        "PrecVersion 220": {
+          "within_rtol": 230,
+          "exact": 36,
+          "unstable": 5
+        },
+        "PrecVersion 104": {
+          "exact": 274
+        },
+        "mode array (2,2) (3,2) (4,4)": {
+          "within_rtol": 90,
+          "exact": 17
+        },
+        "mode array (2,2) (2,1) (3,3) (4,4)": {
+          "within_rtol": 126,
+          "exact": 21
+        },
+        "PrecVersion 224": {
+          "within_rtol": 265,
+          "exact": 42
+        },
+        "mode array (2,2)": {
+          "exact": 15,
+          "within_rtol": 55
+        },
+        "mode array (2,2) (3,3) (4,4)": {
+          "within_rtol": 87,
+          "exact": 19
+        },
+        "mode array (2,2) (3,2)": {
+          "within_rtol": 58,
+          "exact": 6
+        },
+        "mode array (3,3) (4,4)": {
+          "exact": 7,
+          "within_rtol": 56
+        },
+        "PrecVersion 223": {
+          "within_rtol": 266,
+          "exact": 33
+        },
+        "PrecVersion 102": {
+          "exact": 303
+        },
+        "PrecVersion 320": {
+          "exact": 264,
+          "both_raise": 10
+        },
+        "convention 0": {
+          "within_rtol": 120,
+          "exact": 49
+        },
+        "convention 6": {
+          "exact": 178,
+          "within_rtol": 12
+        },
+        "convention 7": {
+          "exact": 193,
+          "within_rtol": 15
+        },
+        "mode array (2,1) (3,3) (3,2) (4,4)": {
+          "within_rtol": 112,
+          "exact": 29
+        },
+        "PrecVersion 300": {
+          "within_rtol": 253,
+          "exact": 41
+        },
+        "mode array (2,1) (4,4)": {
+          "within_rtol": 58,
+          "exact": 15
+        },
+        "mode array (2,2) (3,3) (3,2)": {
+          "within_rtol": 97,
+          "exact": 11
+        },
+        "mode array (2,2) (2,1) (3,3) (3,2) (4,4)": {
+          "within_rtol": 197,
+          "exact": 26
+        },
+        "mode array (2,2) (2,1) (3,3) (3,2)": {
+          "within_rtol": 127,
+          "exact": 20
+        },
+        "convention 1": {
+          "exact": 26,
+          "within_rtol": 161
+        },
+        "mode array (2,2) (2,1) (3,3)": {
+          "within_rtol": 94,
+          "exact": 18
+        },
+        "mode array (2,2) (4,4)": {
+          "within_rtol": 48,
+          "exact": 15
+        },
+        "mode array (2,1) (3,2) (4,4)": {
+          "exact": 15,
+          "within_rtol": 97
+        },
+        "mode array (2,1) (3,3) (4,4)": {
+          "within_rtol": 108,
+          "exact": 13
+        },
+        "convention 5": {
+          "exact": 195,
+          "within_rtol": 10
+        },
+        "mode array (3,2) (4,4)": {
+          "exact": 14,
+          "within_rtol": 56
+        },
+        "mode array (3,2)": {
+          "within_rtol": 29,
+          "exact": 3
+        },
+        "mode array (3,3) (3,2) (4,4)": {
+          "within_rtol": 102,
+          "exact": 18
+        },
+        "mode array (2,2) (2,1) (4,4)": {
+          "within_rtol": 102,
+          "exact": 17
+        },
+        "mode array (2,1) (3,3)": {
+          "within_rtol": 68,
+          "exact": 22
+        },
+        "mode array (2,2) (2,1) (3,2) (4,4)": {
+          "within_rtol": 125,
+          "exact": 30
+        },
+        "mode array (2,2) (2,1) (3,2)": {
+          "within_rtol": 94,
+          "exact": 10
+        },
+        "mode array (4,4)": {
+          "within_rtol": 31,
+          "exact": 6
+        },
+        "mode array (3,3)": {
+          "exact": 9,
+          "within_rtol": 31
+        },
+        "mode array (2,1) (3,2)": {
+          "within_rtol": 62,
+          "exact": 16
+        },
+        "mode array (2,1)": {
+          "within_rtol": 37,
+          "exact": 6
+        },
+        "mode array (2,2) (3,3)": {
+          "within_rtol": 64,
+          "exact": 5
+        },
+        "mode array (2,2) (2,1)": {
+          "within_rtol": 61,
+          "exact": 8
+        }
+      }
+    }
+  }
+}

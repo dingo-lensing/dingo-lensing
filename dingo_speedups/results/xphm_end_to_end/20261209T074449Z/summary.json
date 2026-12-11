@@ -1,0 +1,1026 @@
+{
+  "run": "20261209T074449Z",
+  "jobs": {
+    "review": {
+      "condor": {
+        "succeeded": true,
+        "return_value": 0,
+        "attempts": 1,
+        "host": "node2397.cluster.ldas.cit",
+        "wait_seconds": 1290.0,
+        "input_transfer_seconds": 28.0,
+        "run_seconds": 363.0,
+        "output_transfer_seconds": 6.0,
+        "cpu_seconds": 3175.0,
+        "cores_used": 8.746556473829202,
+        "memory_usage_mb": 6995.0,
+        "memory_request_mb": 49152.0,
+        "bytes_received": 906267716
+      },
+      "finished": true,
+      "tasks": {
+        "review": {
+          "kind": "review",
+          "verdict": "passed",
+          "must_pass": true,
+          "exit_code": 0,
+          "seconds": 347.449,
+          "error": null,
+          "reason": null,
+          "stress": {
+            "inputs": {
+              "lal_site": "/srv/scratch/work/lal/lal_c788465ba5/python",
+              "dingo_draws": "20000",
+              "wide_draws": "20000",
+              "num_processes": "16",
+              "seed": "2",
+              "rtol": "1e-10",
+              "max_minutes": "240.0",
+              "stall_minutes": "30.0",
+              "max_tasks_per_worker": "10",
+              "memory_limit_gb": "42.0",
+              "output": "/srv/scratch/out/review/stress.json",
+              "records": "/srv/scratch/out/review/records.jsonl.gz"
+            },
+            "host": "node2397",
+            "lal": {
+              "lal": "8.0.1.1",
+              "lalsimulation": "7.0.1.1",
+              "file": "/srv/scratch/work/lal/lal_c788465ba5/python/lalsimulation/__init__.py",
+              "libraries": [
+                "/srv/scratch/work/lal/lal_c788465ba5/lib/libfftw3.so",
+                "/srv/scratch/work/lal/lal_c788465ba5/lib/libfftw3f.so",
+                "/srv/scratch/work/lal/lal_c788465ba5/lib/libgsl.so",
+                "/srv/scratch/work/lal/lal_c788465ba5/lib/liblal.so",
+                "/srv/scratch/work/lal/lal_c788465ba5/lib/liblalsupport.so"
+              ]
+            },
+            "numpy": "2.3.5",
+            "chunks": 500,
+            "kinds": {
+              "dingo": {
+                "draws": 20000,
+                "outcomes": {
+                  "exact": 1050,
+                  "within_rtol": 18950
+                },
+                "difference_decades": {
+                  "-15": 15216,
+                  "-16": 3730,
+                  "-14": 4
+                },
+                "max_difference": 2.3805874263869965e-14,
+                "single_seconds": 600.1006983996267,
+                "multi_seconds": 123.9804295419599,
+                "worst": [
+                  {
+                    "outcome": "within_rtol",
+                    "difference": 2.3805874263869965e-14,
+                    "single_seconds": 0.021191849999013357,
+                    "multi_seconds": 0.003554564005753491,
+                    "single_error": null,
+                    "multi_error": null,
+                    "mismatch": 2.3905347774083833e-29,
+                    "draw": {
+                      "m1": 165.43030342840353,
+                      "m2": 161.3083606291774,
+                      "a_1": 0.028873999234328325,
+                      "a_2": 0.033699831798031765,
+                      "tilt_1": 2.3168672399784644,
+                      "tilt_2": 1.2310096581667778,
+                      "phi_12": 3.8375459497860436,
+                      "phi_jl": 5.101066702014471,
+                      "theta_jn": 1.578628683555685,
+                      "phase": 2.7834026436845956,
+                      "f_min": 20.0,
+                      "f_max": 448.0,
+                      "delta_f": 0.125,
+                      "f_ref": 20.0,
+                      "long_asc_nodes": 0.0,
+                      "num_phases": 9,
+                      "dictionary": {}
+                    }
+                  },
+                  {
+                    "outcome": "within_rtol",
+                    "difference": 2.183503240248674e-14,
+                    "single_seconds": 0.03401899299933575,
+                    "multi_seconds": 0.005518154001038056,
+                    "single_error": null,
+                    "multi_error": null,
+                    "mismatch": 5.538598621954458e-30,
+                    "draw": {
+                      "m1": 119.11791723123771,
+                      "m2": 67.70746391156656,
+                      "a_1": 0.41339995562599646,
+                      "a_2": 0.04372985479749938,
+                      "tilt_1": 0.07165675647110646,
+                      "tilt_2": 1.1129428969416684,
+                      "phi_12": 4.822929010856701,
+                      "phi_jl": 3.349531186974242,
+                      "theta_jn": 1.5559322887623412,
+                      "phase": 3.259505978376912,
+                      "f_min": 20.0,
+                      "f_max": 448.0,
+                      "delta_f": 0.125,
+                      "f_ref": 20.0,
+                      "long_asc_nodes": 0.0,
+                      "num_phases": 9,
+                      "dictionary": {}
+                    }
+                  },
+                  {
+                    "outcome": "within_rtol",
+                    "difference": 1.8947054800736475e-14,
+                    "single_seconds": 0.02262876099848654,
+                    "multi_seconds": 0.00432734600326512,
+                    "single_error": null,
+                    "multi_error": null,
+                    "mismatch": 1.1978136577767959e-29,
+                    "draw": {
+                      "m1": 157.54200725083857,
+                      "m2": 147.481471508639,
+                      "a_1": 0.015296132132442224,
+                      "a_2": 0.010511808394712295,
+                      "tilt_1": 2.0566664787710027,
+                      "tilt_2": 2.0484023295887663,
+                      "phi_12": 0.11576235157939473,
+                      "phi_jl": 4.902679584519486,
+                      "theta_jn": 1.5831793286996456,
+                      "phase": 4.989902520075646,
+                      "f_min": 20.0,
+                      "f_max": 448.0,
+                      "delta_f": 0.125,
+                      "f_ref": 20.0,
+                      "long_asc_nodes": 0.0,
+                      "num_phases": 9,
+                      "dictionary": {}
+                    }
+                  },
+                  {
+                    "outcome": "within_rtol",
+                    "difference": 1.1192842993471283e-14,
+                    "single_seconds": 0.01924501000030432,
+                    "multi_seconds": 0.0031555680034216493,
+                    "single_error": null,
+                    "multi_error": null,
+                    "mismatch": 6.218919732939856e-28,
+                    "draw": {
+                      "m1": 166.6542845885579,
+                      "m2": 166.57924300609642,
+                      "a_1": 0.06898272323706331,
+                      "a_2": 0.02242036113204978,
+                      "tilt_1": 2.76015402365791,
+                      "tilt_2": 2.4458433772352945,
+                      "phi_12": 5.711383405635645,
+                      "phi_jl": 4.997962767561593,
+                      "theta_jn": 1.5569659051525693,
+                      "phase": 3.200400624093105,
+                      "f_min": 20.0,
+                      "f_max": 448.0,
+                      "delta_f": 0.125,
+                      "f_ref": 20.0,
+                      "long_asc_nodes": 0.0,
+                      "num_phases": 9,
+                      "dictionary": {}
+                    }
+                  },
+                  {
+                    "outcome": "within_rtol",
+                    "difference": 9.900398874682319e-15,
+                    "single_seconds": 0.07174097400275059,
+                    "multi_seconds": 0.012548728998808656,
+                    "single_error": null,
+                    "multi_error": null,
+                    "mismatch": 3.164461854027841e-30,
+                    "draw": {
+                      "m1": 41.56954795177665,
+                      "m2": 37.484235542659,
+                      "a_1": 0.2975563977914154,
+                      "a_2": 0.35726059044150305,
+                      "tilt_1": 0.864673534734626,
+                      "tilt_2": 0.640281674165468,
+                      "phi_12": 2.507691764492885,
+                      "phi_jl": 2.0431853515268767,
+                      "theta_jn": 1.6259696632668708,
+                      "phase": 0.6196521651699362,
+                      "f_min": 20.0,
+                      "f_max": 448.0,
+                      "delta_f": 0.125,
+                      "f_ref": 20.0,
+                      "long_asc_nodes": 0.0,
+                      "num_phases": 9,
+                      "dictionary": {}
+                    }
+                  },
+                  {
+                    "outcome": "within_rtol",
+                    "difference": 9.579632458328448e-15,
+                    "single_seconds": 0.05620594000356505,
+                    "multi_seconds": 0.008523037999111693,
+                    "single_error": null,
+                    "multi_error": null,
+                    "mismatch": 9.053088461732929e-30,
+                    "draw": {
+                      "m1": 32.38698003864611,
+                      "m2": 27.532104107884326,
+                      "a_1": 0.029143824018405914,
+                      "a_2": 0.09040754363954608,
+                      "tilt_1": 2.251850696520323,
+                      "tilt_2": 1.0818327897526159,
+                      "phi_12": 0.7435504041428058,
+                      "phi_jl": 6.212806480881145,
+                      "theta_jn": 1.5624152469489356,
+                      "phase": 5.557206792685002,
+                      "f_min": 20.0,
+                      "f_max": 448.0,
+                      "delta_f": 0.125,
+                      "f_ref": 20.0,
+                      "long_asc_nodes": 0.0,
+                      "num_phases": 9,
+                      "dictionary": {}
+                    }
+                  },
+                  {
+                    "outcome": "within_rtol",
+                    "difference": 9.471473726082497e-15,
+                    "single_seconds": 0.023656266996113118,
+                    "multi_seconds": 0.0036300450010458007,
+                    "single_error": null,
+                    "multi_error": null,
+                    "mismatch": 1.3601638919893203e-28,
+                    "draw": {
+                      "m1": 196.7611799674058,
+                      "m2": 154.42537409684994,
+                      "a_1": 0.4176393395522838,
+                      "a_2": 0.6628291859681018,
+                      "tilt_1": 2.771217847163303,
+                      "tilt_2": 2.860287569902462,
+                      "phi_12": 3.387262859108183,
+                      "phi_jl": 2.2482240587999307,
+                      "theta_jn": 1.6068174160352142,
+                      "phase": 2.479271983175245,
+                      "f_min": 20.0,
+                      "f_max": 448.0,
+                      "delta_f": 0.125,
+                      "f_ref": 20.0,
+                      "long_asc_nodes": 0.0,
+                      "num_phases": 9,
+                      "dictionary": {}
+                    }
+                  },
+                  {
+                    "outcome": "within_rtol",
+                    "difference": 9.441384507573035e-15,
+                    "single_seconds": 0.027966442998149432,
+                    "multi_seconds": 0.004662010003812611,
+                    "single_error": null,
+                    "multi_error": null,
+                    "mismatch": 9.376778315440802e-30,
+                    "draw": {
+                      "m1": 111.02694454838519,
+                      "m2": 103.35352670409473,
+                      "a_1": 0.06950510928574244,
+                      "a_2": 0.1879378902816776,
+                      "tilt_1": 0.8045457685401017,
+                      "tilt_2": 2.726539534244816,
+                      "phi_12": 5.032234972145689,
+                      "phi_jl": 2.313723331367589,
+                      "theta_jn": 1.6434165589185399,
+                      "phase": 6.152723148517084,
+                      "f_min": 20.0,
+                      "f_max": 448.0,
+                      "delta_f": 0.125,
+                      "f_ref": 20.0,
+                      "long_asc_nodes": 0.0,
+                      "num_phases": 9,
+                      "dictionary": {}
+                    }
+                  },
+                  {
+                    "outcome": "within_rtol",
+                    "difference": 8.672277684442957e-15,
+                    "single_seconds": 0.017949881999811623,
+                    "multi_seconds": 0.0032713379987399094,
+                    "single_error": null,
+                    "multi_error": null,
+                    "mismatch": 1.948026758608143e-30,
+                    "draw": {
+                      "m1": 222.2976153325689,
+                      "m2": 173.1231122113478,
+                      "a_1": 0.09302927156554175,
+                      "a_2": 0.021952070904776747,
+                      "tilt_1": 1.498017118990457,
+                      "tilt_2": 2.2114468588602705,
+                      "phi_12": 3.9280704239132107,
+                      "phi_jl": 3.4349492613047206,
+                      "theta_jn": 1.606014745975377,
+                      "phase": 0.410385191363643,
+                      "f_min": 20.0,
+                      "f_max": 448.0,
+                      "delta_f": 0.125,
+                      "f_ref": 20.0,
+                      "long_asc_nodes": 0.0,
+                      "num_phases": 9,
+                      "dictionary": {}
+                    }
+                  },
+                  {
+                    "outcome": "within_rtol",
+                    "difference": 8.531965761130301e-15,
+                    "single_seconds": 0.02429748699796619,
+                    "multi_seconds": 0.004186094003671315,
+                    "single_error": null,
+                    "multi_error": null,
+                    "mismatch": 3.924033426963875e-29,
+                    "draw": {
+                      "m1": 303.8116673153301,
+                      "m2": 118.87353583115643,
+                      "a_1": 0.009412614080562659,
+                      "a_2": 0.36298657219148284,
+                      "tilt_1": 2.342488316652252,
+                      "tilt_2": 0.48104644420625653,
+                      "phi_12": 1.4342672130497203,
+                      "phi_jl": 1.8684850469337593,
+                      "theta_jn": 1.6070589522069285,
+                      "phase": 5.374482089743542,
+                      "f_min": 20.0,
+                      "f_max": 448.0,
+                      "delta_f": 0.125,
+                      "f_ref": 20.0,
+                      "long_asc_nodes": 0.0,
+                      "num_phases": 9,
+                      "dictionary": {}
+                    }
+                  }
+                ],
+                "failures": [],
+                "memory_first_growth_kb": 91316,
+                "memory_first_draws": 1800,
+                "memory_later_growth_kb": 43096,
+                "memory_later_draws": 18200,
+                "worker_peak_mb": 9599.40234375,
+                "speedup_of_sums": 4.84028568554466,
+                "growth_kb_per_draw": 2.367912087912088
+              },
+              "wide": {
+                "draws": 20000,
+                "outcomes": {
+                  "exact": 4976,
+                  "within_rtol": 15009,
+                  "both_raise": 10,
+                  "unstable": 5
+                },
+                "difference_decades": {
+                  "-15": 10282,
+                  "-16": 3514,
+                  "-14": 1198,
+                  "-13": 15
+                },
+                "max_difference": 2.8986793187902766e-13,
+                "single_seconds": 1522.575286943582,
+                "multi_seconds": 738.7145749913689,
+                "worst": [
+                  {
+                    "outcome": "within_rtol",
+                    "difference": 2.8986793187902766e-13,
+                    "single_seconds": 0.12835059999633813,
+                    "multi_seconds": 0.020818314005737193,
+                    "single_error": null,
+                    "multi_error": null,
+                    "mismatch": 1.0533790090635438e-26,
+                    "draw": {
+                      "m1": 18.79159495140681,
+                      "m2": 3.7045508189879675,
+                      "a_1": 0.2697506497548996,
+                      "a_2": 0.6256312737277495,
+                      "tilt_1": 1e-06,
+                      "tilt_2": 1e-06,
+                      "phi_12": 2.344393060286011,
+                      "phi_jl": 5.166858343034275,
+                      "theta_jn": 1.5703168543316282,
+                      "phase": 2.134661090197664,
+                      "f_min": 20.0,
+                      "f_max": 448.0,
+                      "delta_f": 0.0625,
+                      "f_ref": 50.0,
+                      "long_asc_nodes": 0.0,
+                      "num_phases": 9,
+                      "dictionary": {}
+                    }
+                  },
+                  {
+                    "outcome": "within_rtol",
+                    "difference": 2.894160247960229e-13,
+                    "single_seconds": 0.11400250299629988,
+                    "multi_seconds": 0.029537456000980455,
+                    "single_error": null,
+                    "multi_error": null,
+                    "mismatch": 1.4554930296990174e-27,
+                    "draw": {
+                      "m1": 5.619097156708464,
+                      "m2": 0.1400994749875697,
+                      "a_1": 0.0,
+                      "a_2": 0.0,
+                      "tilt_1": 2.241169539712111,
+                      "tilt_2": 1.0872078951718651,
+                      "phi_12": 5.2936864605445875,
+                      "phi_jl": 1.358505090267914,
+                      "theta_jn": 1.678168506449799,
+                      "phase": 3.484604714317773,
+                      "f_min": 10.0,
+                      "f_max": 512.0,
+                      "delta_f": 0.0625,
+                      "f_ref": 50.0,
+                      "long_asc_nodes": 0.0,
+                      "num_phases": 5,
+                      "dictionary": {}
+                    }
+                  },
+                  {
+                    "outcome": "within_rtol",
+                    "difference": 2.0866061069225106e-13,
+                    "single_seconds": 0.10993796099501196,
+                    "multi_seconds": 0.02416495500074234,
+                    "single_error": null,
+                    "multi_error": null,
+                    "mismatch": 1.5739009288515977e-28,
+                    "draw": {
+                      "m1": 9.357878101474247,
+                      "m2": 0.3535519349846519,
+                      "a_1": 0.0,
+                      "a_2": 0.0,
+                      "tilt_1": 1.1522290409825438,
+                      "tilt_2": 1.6448051498016691,
+                      "phi_12": 0.193423724954635,
+                      "phi_jl": 3.907134826164249,
+                      "theta_jn": 1.5496160116577717,
+                      "phase": 4.427598268512708,
+                      "f_min": 10.0,
+                      "f_max": 512.0,
+                      "delta_f": 0.0625,
+                      "f_ref": 50.0,
+                      "long_asc_nodes": 0.0,
+                      "num_phases": 5,
+                      "dictionary": {}
+                    }
+                  },
+                  {
+                    "outcome": "within_rtol",
+                    "difference": 1.956294650707006e-13,
+                    "single_seconds": 0.006291444995440543,
+                    "multi_seconds": 0.0013153300023986958,
+                    "single_error": null,
+                    "multi_error": null,
+                    "mismatch": 1.0912878939152412e-26,
+                    "draw": {
+                      "m1": 4.88691097317249,
+                      "m2": 0.3180598145780276,
+                      "a_1": 0.6911470317417066,
+                      "a_2": 0.7973272789476004,
+                      "tilt_1": 1e-06,
+                      "tilt_2": 1e-06,
+                      "phi_12": 0.1215962694554241,
+                      "phi_jl": 2.009118791988145,
+                      "theta_jn": 2.221938268897383,
+                      "phase": 3.50253965274579,
+                      "f_min": 10.0,
+                      "f_max": 512.0,
+                      "delta_f": 1.0,
+                      "f_ref": 20.0,
+                      "long_asc_nodes": 0.0,
+                      "num_phases": 5,
+                      "dictionary": {}
+                    }
+                  },
+                  {
+                    "outcome": "within_rtol",
+                    "difference": 1.6525474287347632e-13,
+                    "single_seconds": 0.21316187099728268,
+                    "multi_seconds": 0.10294770500331651,
+                    "single_error": null,
+                    "multi_error": null,
+                    "mismatch": 8.254628144837495e-26,
+                    "draw": {
+                      "m1": 9.57138293506383,
+                      "m2": 0.24109788369671353,
+                      "a_1": 0.35633529147817167,
+                      "a_2": 0.17479285487906182,
+                      "tilt_1": 1e-06,
+                      "tilt_2": 1e-06,
+                      "phi_12": 5.162747516864586,
+                      "phi_jl": 5.336614546601695,
+                      "theta_jn": 1.9863743452093388,
+                      "phase": 3.038063984972618,
+                      "f_min": 10.0,
+                      "f_max": 2048.0,
+                      "delta_f": 0.0625,
+                      "f_ref": 0.0,
+                      "long_asc_nodes": 0.0,
+                      "num_phases": 3,
+                      "dictionary": {}
+                    }
+                  },
+                  {
+                    "outcome": "within_rtol",
+                    "difference": 1.5059708478657632e-13,
+                    "single_seconds": 0.025572757003828883,
+                    "multi_seconds": 0.004914224002277479,
+                    "single_error": null,
+                    "multi_error": null,
+                    "mismatch": 2.8709440696895474e-28,
+                    "draw": {
+                      "m1": 2.539580728999398,
+                      "m2": 2.539580728999398,
+                      "a_1": 0.9731471753681836,
+                      "a_2": 0.9731471753681836,
+                      "tilt_1": 1.6626593494929152,
+                      "tilt_2": 1.6626593494929152,
+                      "phi_12": 5.276299972755356,
+                      "phi_jl": 0.9245158252934288,
+                      "theta_jn": 0.9737190107119233,
+                      "phase": 5.023901663392059,
+                      "f_min": 10.0,
+                      "f_max": 1024.0,
+                      "delta_f": 0.25,
+                      "f_ref": 20.0,
+                      "long_asc_nodes": 0.0,
+                      "num_phases": 9,
+                      "dictionary": {
+                        "modes": [
+                          [
+                            4,
+                            4
+                          ]
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "outcome": "within_rtol",
+                    "difference": 1.4877488168556532e-13,
+                    "single_seconds": 0.015614185002050363,
+                    "multi_seconds": 0.0039199709935928695,
+                    "single_error": null,
+                    "multi_error": null,
+                    "mismatch": 3.3735177709087114e-27,
+                    "draw": {
+                      "m1": 330.0593441274321,
+                      "m2": 129.45767755521666,
+                      "a_1": 0.0,
+                      "a_2": 0.0,
+                      "tilt_1": 1.5334080994531558,
+                      "tilt_2": 1.1872611337754697,
+                      "phi_12": 4.76614706937401,
+                      "phi_jl": 5.981275245230964,
+                      "theta_jn": 1.5716711827476735,
+                      "phase": 4.74100400763851,
+                      "f_min": 40.0,
+                      "f_max": 1024.0,
+                      "delta_f": 0.125,
+                      "f_ref": 0.0,
+                      "long_asc_nodes": 0.0,
+                      "num_phases": 9,
+                      "dictionary": {}
+                    }
+                  },
+                  {
+                    "outcome": "within_rtol",
+                    "difference": 1.3864693814165395e-13,
+                    "single_seconds": 0.023303062000195496,
+                    "multi_seconds": 0.0033631010010140017,
+                    "single_error": null,
+                    "multi_error": null,
+                    "mismatch": 1.9419705752262275e-28,
+                    "draw": {
+                      "m1": 13.855437181231997,
+                      "m2": 0.31828649432139144,
+                      "a_1": 0.0,
+                      "a_2": 0.0,
+                      "tilt_1": 2.3468152206859205,
+                      "tilt_2": 1.7396862904179078,
+                      "phi_12": 5.82512483398639,
+                      "phi_jl": 3.986372550881537,
+                      "theta_jn": 1.5371658477427217,
+                      "phase": 3.838358987718427,
+                      "f_min": 10.0,
+                      "f_max": 1024.0,
+                      "delta_f": 1.0,
+                      "f_ref": 50.0,
+                      "long_asc_nodes": 0.0,
+                      "num_phases": 11,
+                      "dictionary": {
+                        "modes": [
+                          [
+                            2,
+                            2
+                          ],
+                          [
+                            2,
+                            1
+                          ],
+                          [
+                            3,
+                            3
+                          ],
+                          [
+                            3,
+                            2
+                          ],
+                          [
+                            4,
+                            4
+                          ]
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "outcome": "within_rtol",
+                    "difference": 1.3417823174383806e-13,
+                    "single_seconds": 0.02420050599903334,
+                    "multi_seconds": 0.00331783000001451,
+                    "single_error": null,
+                    "multi_error": null,
+                    "mismatch": 5.828340555424231e-29,
+                    "draw": {
+                      "m1": 2.928091638351473,
+                      "m2": 2.356195571994652,
+                      "a_1": 0.0,
+                      "a_2": 0.0,
+                      "tilt_1": 1.80889701354381,
+                      "tilt_2": 2.6781531287321263,
+                      "phi_12": 1.2857292857046718,
+                      "phi_jl": 3.8352909345050246,
+                      "theta_jn": 1.8147690391379045,
+                      "phase": 0.23923218167439797,
+                      "f_min": 10.0,
+                      "f_max": 448.0,
+                      "delta_f": 0.25,
+                      "f_ref": 50.0,
+                      "long_asc_nodes": 0.0,
+                      "num_phases": 11,
+                      "dictionary": {
+                        "modes": [
+                          [
+                            2,
+                            1
+                          ],
+                          [
+                            3,
+                            3
+                          ],
+                          [
+                            3,
+                            2
+                          ]
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "outcome": "within_rtol",
+                    "difference": 1.2811514791400397e-13,
+                    "single_seconds": 0.022057203997974284,
+                    "multi_seconds": 0.005044304998591542,
+                    "single_error": null,
+                    "multi_error": null,
+                    "mismatch": 4.5797012806247244e-27,
+                    "draw": {
+                      "m1": 4.602393392972133,
+                      "m2": 0.402181884911077,
+                      "a_1": 0.8297585249936217,
+                      "a_2": 0.9598545935371324,
+                      "tilt_1": 1e-06,
+                      "tilt_2": 1e-06,
+                      "phi_12": 4.397087849415981,
+                      "phi_jl": 1.2756506890648454,
+                      "theta_jn": 1.344427201840041,
+                      "phase": 5.3092134252167975,
+                      "f_min": 10.0,
+                      "f_max": 448.0,
+                      "delta_f": 0.25,
+                      "f_ref": 20.0,
+                      "long_asc_nodes": 0.0,
+                      "num_phases": 5,
+                      "dictionary": {}
+                    }
+                  }
+                ],
+                "failures": [],
+                "memory_first_growth_kb": 702152,
+                "memory_first_draws": 2500,
+                "memory_later_growth_kb": 98976,
+                "memory_later_draws": 17500,
+                "worker_peak_mb": 11360.0078125,
+                "speedup_of_sums": 2.0611144527118226,
+                "growth_kb_per_draw": 5.655771428571429
+              }
+            },
+            "peak_total_resident_gb": 17.27318572998047,
+            "seconds": 344.4,
+            "failures": 0,
+            "chunks_missing": [],
+            "stopped_at_time_limit": false,
+            "stalled": false,
+            "stopped_for_memory": false,
+            "ok": true
+          },
+          "review": {
+            "host": "node2397",
+            "lal": {
+              "lal": "8.0.1.1",
+              "lalsimulation": "7.0.1.1",
+              "file": "/srv/scratch/work/lal/lal_c788465ba5/python/lalsimulation/__init__.py",
+              "libraries": [
+                "/srv/scratch/work/lal/lal_c788465ba5/lib/libfftw3.so",
+                "/srv/scratch/work/lal/lal_c788465ba5/lib/libfftw3f.so",
+                "/srv/scratch/work/lal/lal_c788465ba5/lib/libgsl.so",
+                "/srv/scratch/work/lal/lal_c788465ba5/lib/liblal.so",
+                "/srv/scratch/work/lal/lal_c788465ba5/lib/liblalsupport.so"
+              ]
+            },
+            "inputs": {
+              "lal_site": "/srv/scratch/work/lal/lal_c788465ba5/python",
+              "dingo_draws": "20000",
+              "wide_draws": "20000",
+              "num_processes": "16",
+              "seed": "2",
+              "rtol": "1e-10",
+              "max_minutes": "240.0",
+              "stall_minutes": "30.0",
+              "max_tasks_per_worker": "10",
+              "memory_limit_gb": "42.0",
+              "output": "/srv/scratch/out/review/stress.json",
+              "records": "/srv/scratch/out/review/records.jsonl.gz"
+            },
+            "seconds": 344.4,
+            "chunks_missing": 0,
+            "ok": true,
+            "kinds": {
+              "dingo": {
+                "draws": 20000,
+                "outcomes": {
+                  "exact": 1050,
+                  "within_rtol": 18950
+                },
+                "failures": 0,
+                "difference": {
+                  "q50": 1.2514352931821806e-15,
+                  "q99": 3.2543269040182337e-15,
+                  "q99.9": 7.039056642465945e-15,
+                  "max": 2.3805874263869965e-14,
+                  "n": 18950
+                },
+                "mismatch": {
+                  "q50": 5.290628846993307e-31,
+                  "q99": 1.1378920682118225e-29,
+                  "q99.9": 6.197792148649573e-29,
+                  "max": 6.218919732939856e-28,
+                  "n": 18950
+                },
+                "mismatch_zero": 0,
+                "speedup": {
+                  "q10": 5.16210389744466,
+                  "q50": 5.736024946499954,
+                  "q90": 6.305912368136973,
+                  "max": 13.205414076858576,
+                  "n": 18950
+                },
+                "settings": {
+                  "default": {
+                    "exact": 1050,
+                    "within_rtol": 18950
+                  }
+                }
+              },
+              "wide": {
+                "draws": 20000,
+                "outcomes": {
+                  "exact": 4976,
+                  "within_rtol": 15009,
+                  "both_raise": 10,
+                  "unstable": 5
+                },
+                "failures": 0,
+                "difference": {
+                  "q50": 1.7525180127984682e-15,
+                  "q99": 3.7273667157159625e-14,
+                  "q99.9": 9.712026291319879e-14,
+                  "max": 2.8986793187902766e-13,
+                  "n": 15009
+                },
+                "mismatch": {
+                  "q50": 1.2599786238268728e-30,
+                  "q99": 8.187663642756761e-28,
+                  "q99.9": 9.73570707826711e-27,
+                  "max": 8.254628144837495e-26,
+                  "n": 15009
+                },
+                "mismatch_zero": 0,
+                "speedup": {
+                  "q10": 1.2084229625588339,
+                  "q50": 4.909320723979664,
+                  "q90": 7.770278481663028,
+                  "max": 17.25587238152492,
+                  "n": 15009
+                },
+                "settings": {
+                  "mode array (2,1) (3,3) (3,2)": {
+                    "exact": 14,
+                    "within_rtol": 100
+                  },
+                  "default": {
+                    "exact": 1741,
+                    "within_rtol": 10185
+                  },
+                  "angle multibanding threshold 0": {
+                    "exact": 1004
+                  },
+                  "mode array (2,2) (3,3) (3,2) (4,4)": {
+                    "within_rtol": 134,
+                    "exact": 25
+                  },
+                  "mode multibanding threshold 0": {
+                    "within_rtol": 906,
+                    "exact": 138
+                  },
+                  "mode array (3,3) (3,2)": {
+                    "within_rtol": 80,
+                    "exact": 9
+                  },
+                  "PrecVersion 220": {
+                    "within_rtol": 230,
+                    "exact": 36,
+                    "unstable": 5
+                  },
+                  "PrecVersion 104": {
+                    "exact": 274
+                  },
+                  "mode array (2,2) (3,2) (4,4)": {
+                    "within_rtol": 90,
+                    "exact": 17
+                  },
+                  "mode array (2,2) (2,1) (3,3) (4,4)": {
+                    "within_rtol": 126,
+                    "exact": 21
+                  },
+                  "PrecVersion 224": {
+                    "within_rtol": 265,
+                    "exact": 42
+                  },
+                  "mode array (2,2)": {
+                    "exact": 15,
+                    "within_rtol": 55
+                  },
+                  "mode array (2,2) (3,3) (4,4)": {
+                    "within_rtol": 87,
+                    "exact": 19
+                  },
+                  "mode array (2,2) (3,2)": {
+                    "within_rtol": 58,
+                    "exact": 6
+                  },
+                  "mode array (3,3) (4,4)": {
+                    "exact": 7,
+                    "within_rtol": 56
+                  },
+                  "PrecVersion 223": {
+                    "within_rtol": 266,
+                    "exact": 33
+                  },
+                  "PrecVersion 102": {
+                    "exact": 303
+                  },
+                  "PrecVersion 320": {
+                    "exact": 264,
+                    "both_raise": 10
+                  },
+                  "convention 0": {
+                    "within_rtol": 120,
+                    "exact": 49
+                  },
+                  "convention 6": {
+                    "exact": 178,
+                    "within_rtol": 12
+                  },
+                  "convention 7": {
+                    "exact": 193,
+                    "within_rtol": 15
+                  },
+                  "mode array (2,1) (3,3) (3,2) (4,4)": {
+                    "within_rtol": 112,
+                    "exact": 29
+                  },
+                  "PrecVersion 300": {
+                    "within_rtol": 253,
+                    "exact": 41
+                  },
+                  "mode array (2,1) (4,4)": {
+                    "within_rtol": 58,
+                    "exact": 15
+                  },
+                  "mode array (2,2) (3,3) (3,2)": {
+                    "within_rtol": 97,
+                    "exact": 11
+                  },
+                  "mode array (2,2) (2,1) (3,3) (3,2) (4,4)": {
+                    "within_rtol": 197,
+                    "exact": 26
+                  },
+                  "mode array (2,2) (2,1) (3,3) (3,2)": {
+                    "within_rtol": 127,
+                    "exact": 20
+                  },
+                  "convention 1": {
+                    "exact": 26,
+                    "within_rtol": 161
+                  },
+                  "mode array (2,2) (2,1) (3,3)": {
+                    "within_rtol": 94,
+                    "exact": 18
+                  },
+                  "mode array (2,2) (4,4)": {
+                    "within_rtol": 48,
+                    "exact": 15
+                  },
+                  "mode array (2,1) (3,2) (4,4)": {
+                    "exact": 15,
+                    "within_rtol": 97
+                  },
+                  "mode array (2,1) (3,3) (4,4)": {
+                    "within_rtol": 108,
+                    "exact": 13
+                  },
+                  "convention 5": {
+                    "exact": 195,
+                    "within_rtol": 10
+                  },
+                  "mode array (3,2) (4,4)": {
+                    "exact": 14,
+                    "within_rtol": 56
+                  },
+                  "mode array (3,2)": {
+                    "within_rtol": 29,
+                    "exact": 3
+                  },
+                  "mode array (3,3) (3,2) (4,4)": {
+                    "within_rtol": 102,
+                    "exact": 18
+                  },
+                  "mode array (2,2) (2,1) (4,4)": {
+                    "within_rtol": 102,
+                    "exact": 17
+                  },
+                  "mode array (2,1) (3,3)": {
+                    "within_rtol": 68,
+                    "exact": 22
+                  },
+                  "mode array (2,2) (2,1) (3,2) (4,4)": {
+                    "within_rtol": 125,
+                    "exact": 30
+                  },
+                  "mode array (2,2) (2,1) (3,2)": {
+                    "within_rtol": 94,
+                    "exact": 10
+                  },
+                  "mode array (4,4)": {
+                    "within_rtol": 31,
+                    "exact": 6
+                  },
+                  "mode array (3,3)": {
+                    "exact": 9,
+                    "within_rtol": 31
+                  },
+                  "mode array (2,1) (3,2)": {
+                    "within_rtol": 62,
+                    "exact": 16
+                  },
+                  "mode array (2,1)": {
+                    "within_rtol": 37,
+                    "exact": 6
+                  },
+                  "mode array (2,2) (3,3)": {
+                    "within_rtol": 64,
+                    "exact": 5
+                  },
+                  "mode array (2,2) (2,1)": {
+                    "within_rtol": 61,
+                    "exact": 8
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "host": "node2397",
+      "order": [
+        "review"
+      ],
+      "error": null
+    }
+  },
+  "suites": null,
+  "problems": []
+}

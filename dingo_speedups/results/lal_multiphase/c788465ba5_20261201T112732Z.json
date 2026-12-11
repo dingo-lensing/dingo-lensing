@@ -1,0 +1,208 @@
+{
+  "versions": {
+    "lal": "8.0.1.1",
+    "lalsimulation": "7.0.1.1",
+    "numpy": "2.2.6",
+    "python": "3.13.18"
+  },
+  "host": {
+    "node": "ldas-grid",
+    "machine": "x86_64",
+    "processor": ""
+  },
+  "built": [
+    "tag lalsuite-v8.0.2",
+    "commit 50d5e070c8ba5fa649121580df53e734cb6223c4",
+    "patch_sha256 c788465ba56a359e1c66836ada8a87cc8493780b110b4a0d7c56e13b4577433f",
+    "sync_commit 1b8ace3ac76156b8c2539b57b8d61cdfb72f97e9",
+    "configure --prefix=/home/kailibryan.doney/dingo-speedups-lal-8.0.2/env --disable-all-lal --enable-lalsimulation --enable-swig-python --disable-doxygen --disable-gcc-flags --with-hdf5=no PYTHON=/home/kailibryan.doney/dingo-speedups-lal-8.0.2/env/bin/python CFLAGS=-g -O2 -std=gnu17; swig 4.3.1, numpy 2.2.6",
+    "compiler cc (conda-forge gcc 15.3.0-7) 15.3.0",
+    "built_utc 2026-12-01T11:27:32Z"
+  ],
+  "rtol": 1e-10,
+  "phases": [
+    0.0,
+    0.6981317007977318,
+    1.3962634015954636,
+    2.0943951023931953,
+    2.792526803190927,
+    3.490658503988659,
+    4.1887902047863905,
+    4.886921905584122,
+    5.585053606381854
+  ],
+  "special_cases": [
+    {
+      "name": "default",
+      "expected": "shared",
+      "difference": 2.2707257886559294e-15,
+      "ok": true
+    },
+    {
+      "name": "one phase",
+      "expected": "shared",
+      "difference": 7.33240623773202e-16,
+      "ok": true
+    },
+    {
+      "name": "three phases off the DFT grid",
+      "expected": "shared",
+      "difference": 1.2847975674103865e-15,
+      "ok": true
+    },
+    {
+      "name": "equal masses and aligned spins (odd modes skipped)",
+      "expected": "shared",
+      "difference": 1.452684961665795e-15,
+      "ok": true
+    },
+    {
+      "name": "only the (2, 2) mode",
+      "expected": "shared",
+      "difference": 1.9391797022320166e-15,
+      "ok": true
+    },
+    {
+      "name": "(2, 2) and (3, 3) modes",
+      "expected": "shared",
+      "difference": 1.8801904754060202e-15,
+      "ok": true
+    },
+    {
+      "name": "mode multibanding off",
+      "expected": "shared",
+      "difference": 1.9375564173876896e-15,
+      "ok": true
+    },
+    {
+      "name": "convention 0",
+      "expected": "shared",
+      "difference": 1.2520245654809621e-15,
+      "ok": true
+    },
+    {
+      "name": "PrecVersion 223 explicitly",
+      "expected": "shared",
+      "difference": 2.2707257886559294e-15,
+      "ok": true
+    },
+    {
+      "name": "convention 6 (phi0 follows the phase)",
+      "expected": "fallback",
+      "difference": 0.0,
+      "ok": true
+    },
+    {
+      "name": "convention 7 (phi0 follows the phase)",
+      "expected": "fallback",
+      "difference": 0.0,
+      "ok": true
+    },
+    {
+      "name": "angle multibanding off",
+      "expected": "fallback",
+      "difference": 0.0,
+      "ok": true
+    },
+    {
+      "name": "NNLO angles (PrecVersion 102)",
+      "expected": "fallback",
+      "difference": 0.0,
+      "ok": true
+    },
+    {
+      "name": "total mass above 500 (multibanding off)",
+      "expected": "fallback",
+      "difference": 0.0,
+      "ok": true
+    },
+    {
+      "name": "nearly aligned spins",
+      "expected": "either",
+      "difference": 1.50056739107644e-15,
+      "ok": true
+    }
+  ],
+  "random": {
+    "n": 200,
+    "max_difference": 3.923599633416573e-15,
+    "exact": 3,
+    "failures": []
+  },
+  "dingo_samples": {
+    "file": "/home/kailibryan.doney/dingo-speedups-runs/xphm_args/xphm_args.npz",
+    "n": 100,
+    "max_difference": 3.761994619725865e-14,
+    "exact": 0,
+    "failures": [],
+    "time_nine_single_calls_ms": {
+      "n": 100,
+      "median": 22.9835124919191,
+      "max": 38.49730093497783,
+      "min": 18.655964988283813
+    },
+    "time_multi_phase_call_ms": {
+      "n": 100,
+      "median": 4.065854533109814,
+      "max": 7.338472991250455,
+      "min": 3.1419229926541448
+    },
+    "time_multi_phase_call_one_phase_ms": {
+      "n": 100,
+      "median": 2.461823052726686,
+      "max": 3.6858569364994764,
+      "min": 1.8946239724755287
+    },
+    "speedup_nine_phases": {
+      "n": 100,
+      "median": 5.7001058944803535,
+      "max": 7.424941456959276,
+      "min": 4.761811030593616
+    }
+  },
+  "release_vs_this_build": {
+    "n": 5,
+    "max_difference": 1.3605678307799476e-05,
+    "release": {
+      "lal": "7.7.1",
+      "lalsimulation": "6.2.1"
+    }
+  },
+  "fd_level": {
+    "n": 100,
+    "max_difference": 3.629685731126946e-15,
+    "exact": 0,
+    "first_phase_series_identical": true,
+    "fallback_IMRPhenomXP_exact": true,
+    "time_nine_SimInspiralFD_ms": {
+      "n": 100,
+      "median": 27.004047064110637,
+      "max": 40.1620629709214,
+      "min": 22.459104075096548
+    },
+    "time_SimInspiralFDMultiPhase_ms": {
+      "n": 100,
+      "median": 3.579541458748281,
+      "max": 5.902513978071511,
+      "min": 2.858560997992754
+    },
+    "speedup_nine_phases": {
+      "n": 100,
+      "median": 7.635738554131042,
+      "max": 9.223059625920088,
+      "min": 4.705085176860835
+    }
+  },
+  "angle_multibanding": {
+    "weighting": "aLIGO design PSD, f_min to f_max, worse of h+ and hx, phase 0, not maximised",
+    "n": 20,
+    "mismatch_default_vs_exact": {
+      "n": 20,
+      "median": 3.6944941955718846e-07,
+      "max": 4.822929339121096e-06,
+      "min": 3.38680972156169e-09
+    }
+  },
+  "failures": 0,
+  "ok": true
+}

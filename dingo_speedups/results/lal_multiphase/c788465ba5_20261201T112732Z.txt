@@ -1,0 +1,90 @@
+{"lal": "8.0.1.1", "lalsimulation": "7.0.1.1", "numpy": "2.2.6", "python": "3.13.18"}
+ok   default                                              expected shared   max rel. diff. 2.27e-15
+ok   one phase                                            expected shared   max rel. diff. 7.33e-16
+ok   three phases off the DFT grid                        expected shared   max rel. diff. 1.28e-15
+ok   equal masses and aligned spins (odd modes skipped)   expected shared   max rel. diff. 1.45e-15
+ok   only the (2, 2) mode                                 expected shared   max rel. diff. 1.94e-15
+ok   (2, 2) and (3, 3) modes                              expected shared   max rel. diff. 1.88e-15
+ok   mode multibanding off                                expected shared   max rel. diff. 1.94e-15
+ok   convention 0                                         expected shared   max rel. diff. 1.25e-15
+ok   PrecVersion 223 explicitly                           expected shared   max rel. diff. 2.27e-15
+ok   convention 6 (phi0 follows the phase)                expected fallback max rel. diff. 0.00e+00
+ok   convention 7 (phi0 follows the phase)                expected fallback max rel. diff. 0.00e+00
+ok   angle multibanding off                               expected fallback max rel. diff. 0.00e+00
+ok   NNLO angles (PrecVersion 102)                        expected fallback max rel. diff. 0.00e+00
+ok   total mass above 500 (multibanding off)              expected fallback max rel. diff. 0.00e+00
+ok   nearly aligned spins                                 expected either   max rel. diff. 1.50e-15
+random: 200 sets, max rel. difference 3.92e-15, 3 exact, 0 failed
+dingo_samples {
+ "n": 100,
+ "max_difference": 3.761994619725865e-14,
+ "exact": 0,
+ "time_nine_single_calls_ms": {
+  "n": 100,
+  "median": 22.9835124919191,
+  "max": 38.49730093497783,
+  "min": 18.655964988283813
+ },
+ "time_multi_phase_call_ms": {
+  "n": 100,
+  "median": 4.065854533109814,
+  "max": 7.338472991250455,
+  "min": 3.1419229926541448
+ },
+ "time_multi_phase_call_one_phase_ms": {
+  "n": 100,
+  "median": 2.461823052726686,
+  "max": 3.6858569364994764,
+  "min": 1.8946239724755287
+ },
+ "speedup_nine_phases": {
+  "n": 100,
+  "median": 5.7001058944803535,
+  "max": 7.424941456959276,
+  "min": 4.761811030593616
+ }
+}
+fd_level {
+ "n": 100,
+ "max_difference": 3.629685731126946e-15,
+ "exact": 0,
+ "first_phase_series_identical": true,
+ "fallback_IMRPhenomXP_exact": true,
+ "time_nine_SimInspiralFD_ms": {
+  "n": 100,
+  "median": 27.004047064110637,
+  "max": 40.1620629709214,
+  "min": 22.459104075096548
+ },
+ "time_SimInspiralFDMultiPhase_ms": {
+  "n": 100,
+  "median": 3.579541458748281,
+  "max": 5.902513978071511,
+  "min": 2.858560997992754
+ },
+ "speedup_nine_phases": {
+  "n": 100,
+  "median": 7.635738554131042,
+  "max": 9.223059625920088,
+  "min": 4.705085176860835
+ }
+}
+release_vs_this_build {
+ "n": 5,
+ "max_difference": 1.3605678307799476e-05,
+ "release": {
+  "lal": "7.7.1",
+  "lalsimulation": "6.2.1"
+ }
+}
+angle_multibanding {
+ "weighting": "aLIGO design PSD, f_min to f_max, worse of h+ and hx, phase 0, not maximised",
+ "n": 20,
+ "mismatch_default_vs_exact": {
+  "n": 20,
+  "median": 3.6944941955718846e-07,
+  "max": 4.822929339121096e-06,
+  "min": 3.38680972156169e-09
+ }
+}
+OK: 0 failures; report /home/kailibryan.doney/dingo-lensing-sync/dingo_speedups/results/lal_multiphase/c788465ba5_20261201T112732Z.json

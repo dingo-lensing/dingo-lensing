@@ -1,0 +1,19 @@
+{
+  "job": "suite_upstream",
+  "lal_tarball": "lal_c788465ba5.tar.gz",
+  "compare_dingo": {
+    "tarball": "dingo_93259c21df.tar.gz",
+    "commit": "93259c21df8ba631944a82ec9739eaf5105ae651"
+  },
+  "tasks": [
+    {
+      "kind": "suite",
+      "name": "suite_upstream",
+      "tarball": "dingo_e98924df14.tar.gz",
+      "commit": "e98924df14af65b926c6f4eed151232b418d9d49",
+      "lal": false,
+      "pytest_args": [],
+      "must_pass": false
+    }
+  ]
+}

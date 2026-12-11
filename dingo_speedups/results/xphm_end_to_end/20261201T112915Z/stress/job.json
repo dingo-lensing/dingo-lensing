@@ -1,0 +1,18 @@
+{
+  "host": "node779",
+  "python": "3.13.13",
+  "tasks": {
+    "stress": {
+      "kind": "stress",
+      "must_pass": true,
+      "exit_code": 0,
+      "seconds": 14401.701,
+      "verdict": "passed"
+    }
+  },
+  "job": "stress",
+  "order": [
+    "stress"
+  ],
+  "exit_code": 0
+}

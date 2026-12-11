@@ -1,0 +1,14 @@
+End-to-end test of the multi-phase XPHM route, run 20261201T112915Z
+
+
+stress on node779: 14400.9 s, 0 failures, 2 of 9000 chunks missing
+  dingo: 1000000 draws, {'within_rtol': 947420, 'exact': 52580}, largest difference 1.52e-13, speed-up of the sums 5.17x
+    worker peak 12507 MB, memory growth 0.34 kB per draw after a worker's first chunk
+  wide: 199900 draws, {'within_rtol': 150476, 'exact': 49291, 'both_raise': 97, 'unstable': 36}, largest difference 2.08e-12, speed-up of the sums 2.05x
+    worker peak 12507 MB, memory growth 4.93 kB per draw after a worker's first chunk
+  all processes together up to 23.2 GB (shared pages counted per process)
+
+DINGO suite: Upstream {'skipped': 13, 'passed': 907, 'failed': 2}; release {'skipped': 14, 'passed': 911, 'failed': 2}; patched {'skipped': 13, 'passed': 912, 'failed': 2}; differing 0
+  failing on upstream too: tests.core.test_compile.TestResetGraphsOnRequiresGradChange.test_unfreeze_without_reset_gives_no_gradient, tests.gw.waveform_generator.test_wfg_tidal.test_tidal_prior_defaults
+
+PASS

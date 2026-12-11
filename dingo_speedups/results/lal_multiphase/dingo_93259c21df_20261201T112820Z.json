@@ -1,0 +1,107 @@
+{
+  "provenance": {
+    "dingo": {
+      "commit": "93259c21df8ba631944a82ec9739eaf5105ae651",
+      "describe": "v0.10.3-10-g93259c21",
+      "version": "0.10.4.dev10+g93259c21",
+      "tree": "/local/kailibryan.doney/dingo-multiphase.Pe2FLE/dingo_93259c21df",
+      "imported_from": "/local/kailibryan.doney/dingo-multiphase.Pe2FLE/dingo_93259c21df/dingo"
+    },
+    "python": {
+      "version": "3.13.13",
+      "executable": "/opt/dingo_env/bin/python",
+      "isolated": true
+    },
+    "packages": {
+      "lalsuite": "7.26.15",
+      "numpy": "2.2.6",
+      "scipy": "1.16.3",
+      "torch": "2.13.0+cpu",
+      "bilby": "2.6.0",
+      "bilby-pipe": "1.8.0",
+      "pandas": "3.0.5",
+      "h5py": "3.16.0",
+      "pycbc": "2.11.0",
+      "pytest": "9.2.0"
+    },
+    "host": {
+      "name": "ldas-grid",
+      "platform": "Linux-4.18.0-553.187.1.el8_10.0.1.x86_64-x86_64-with-glibc2.39",
+      "cpu": {
+        "model": "AMD EPYC 9475F 48-Core Processor",
+        "flags": {
+          "avx2": true,
+          "avx512f": true,
+          "fma": true
+        }
+      },
+      "cpu_count": 24,
+      "usable_cpus": 24
+    },
+    "threads": {
+      "OMP_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1"
+    }
+  },
+  "lal": {
+    "lal": "8.0.1.1",
+    "lal_file": "/home/kailibryan.doney/dingo-speedups-lal-8.0.2/env/lib/python3.13/site-packages/lal/__init__.py",
+    "lalsimulation": "7.0.1.1",
+    "lalsimulation_file": "/home/kailibryan.doney/dingo-speedups-lal-8.0.2/env/lib/python3.13/site-packages/lalsimulation/__init__.py"
+  },
+  "inputs": {
+    "lal_site": "/home/kailibryan.doney/dingo-speedups-lal-8.0.2/env/lib/python3.13/site-packages",
+    "tree": "/local/kailibryan.doney/dingo-multiphase.Pe2FLE/dingo_93259c21df",
+    "commit": "93259c21df8ba631944a82ec9739eaf5105ae651",
+    "proposal": "/home/kailibryan.doney/dingo-speedups-runs/baseline/20261027T070059Z/out/network_samples.hdf5",
+    "event_data": "/home/kailibryan.doney/dingo_lensing_tutorial/materials/ex3_dingo_lensing_application/dingo_EXP2_nonlensed/data/label_data0_1384782888-63_generation_event_data.hdf5",
+    "num_samples": "50",
+    "repeats": "3",
+    "rtol": "1e-10",
+    "skip_tests": "False",
+    "output": "/local/kailibryan.doney/dingo-multiphase.Pe2FLE/report.json"
+  },
+  "n": 50,
+  "one_call_route_taken": true,
+  "multi_phase_calls": 400,
+  "m_components_max_difference": 1.1334638234741207e-15,
+  "phase_grid_terms_max_difference": 4.63856788611585e-14,
+  "time_m_components_one_call_ms": {
+    "n": 50,
+    "median": 4.12473053438589,
+    "max": 5.697650020010769,
+    "min": 3.2166329910978675
+  },
+  "time_m_components_repeated_ms": {
+    "n": 50,
+    "median": 25.467279483564198,
+    "max": 35.38986702915281,
+    "min": 22.78751600533724
+  },
+  "time_phase_grid_terms_one_call_ms": {
+    "n": 50,
+    "median": 13.078604941256344,
+    "max": 18.39787303470075,
+    "min": 10.575996013358235
+  },
+  "time_phase_grid_terms_repeated_ms": {
+    "n": 50,
+    "median": 35.30664142454043,
+    "max": 49.340178025886416,
+    "min": 30.70958296302706
+  },
+  "speedup_phase_grid_terms": {
+    "n": 50,
+    "median": 2.7262312658340737,
+    "max": 3.5770257433475185,
+    "min": 2.221441070177619
+  },
+  "routes_agree": true,
+  "ok": true,
+  "dingo_tests": {
+    "file": "tests/gw/waveform_generator/test_wfg_m.py",
+    "exit_code": 0,
+    "nrsur": "raise_for_nrsur"
+  }
+}

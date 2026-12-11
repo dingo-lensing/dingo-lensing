@@ -1,0 +1,8 @@
+End-to-end test of the multi-phase XPHM route, run 20261209T074449Z
+
+
+review on node2397: passed, 0 chunks missing; page in review/review/page/review.md
+  dingo: 20000 draws, {'exact': 1050, 'within_rtol': 18950}, largest difference 2.38e-14, largest mismatch 6.22e-28, median speed-up 5.74x
+  wide: 20000 draws, {'exact': 4976, 'within_rtol': 15009, 'both_raise': 10, 'unstable': 5}, largest difference 2.90e-13, largest mismatch 8.25e-26, median speed-up 4.91x
+
+PASS

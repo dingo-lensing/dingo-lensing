@@ -1,0 +1,19 @@
+{
+  "job": "suite_release",
+  "lal_tarball": "lal_c788465ba5.tar.gz",
+  "compare_dingo": {
+    "tarball": "dingo_93259c21df.tar.gz",
+    "commit": "93259c21df8ba631944a82ec9739eaf5105ae651"
+  },
+  "tasks": [
+    {
+      "kind": "suite",
+      "name": "suite_release",
+      "tarball": "dingo_93259c21df.tar.gz",
+      "commit": "93259c21df8ba631944a82ec9739eaf5105ae651",
+      "lal": false,
+      "pytest_args": [],
+      "must_pass": false
+    }
+  ]
+}

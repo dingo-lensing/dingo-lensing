@@ -1,0 +1,50 @@
+000 (573416514.000.000) 2026-12-08 23:45:17 Job submitted from host: <10.14.0.12:9618?addrs=10.14.0.12-9618&alias=ldas-grid.ligo.caltech.edu&noUDP&sock=schedd_2893_ef93>
+    WARNING: Committed job submission into the queue with the following warning(s): QMGMT:0:WARNING: This vanilla-universe job specifies a container image (SingularityImage=./dingo-deps_recipe-8f44d79_cpu.sif). Consider using 'universe = container' with 'container_image' instead. See: https://htcondor.readthedocs.io/en/latest/users-manual/env-of-job.html#container-universe-jobs
+...
+040 (573416514.000.000) 2026-12-09 00:06:47 Started transferring input files
+	Transferring to host: <10.14.10.147:9618?addrs=10.14.10.147-9618&alias=node2397.cluster.ldas.cit&noUDP&sock=slot1_9_221011_fe34_2491>
+...
+040 (573416514.000.000) 2026-12-09 00:07:15 Finished transferring input files
+...
+001 (573416514.000.000) 2026-12-09 00:07:47 Job executing on host: <10.14.10.147:9618?addrs=10.14.10.147-9618&alias=node2397.cluster.ldas.cit&noUDP&sock=startd_2737_eecd>
+	SlotName: slot1_9@node2397.cluster.ldas.cit
+	CondorScratchDir = "/var/lib/condor/execute/dir_2101523/scratch"
+	Cpus = 16
+	Disk = 10485760
+	GPUs = 0
+	Memory = 49152
+...
+006 (573416514.000.000) 2026-12-09 00:08:06 Image size of job updated: 310108
+	303  -  MemoryUsage of job (MB)
+	310108  -  ResidentSetSize of job (KB)
+...
+006 (573416514.000.000) 2026-12-09 00:13:06 Image size of job updated: 11353784
+	5161  -  MemoryUsage of job (MB)
+	5284508  -  ResidentSetSize of job (KB)
+...
+006 (573416514.000.000) 2026-12-09 00:13:46 Image size of job updated: 11663724
+	6995  -  MemoryUsage of job (MB)
+	7162176  -  ResidentSetSize of job (KB)
+...
+040 (573416514.000.000) 2026-12-09 00:13:50 Started transferring output files
+...
+040 (573416514.000.000) 2026-12-09 00:13:56 Finished transferring output files
+...
+005 (573416514.000.000) 2026-12-09 00:13:57 Job terminated.
+	(1) Normal termination (return value 0)
+		Usr 0 00:46:07, Sys 0 00:06:48  -  Run Remote Usage
+		Usr 0 00:00:00, Sys 0 00:00:00  -  Run Local Usage
+		Usr 0 00:46:07, Sys 0 00:06:48  -  Total Remote Usage
+		Usr 0 00:00:00, Sys 0 00:00:00  -  Total Local Usage
+	7276621  -  Run Bytes Sent By Job
+	906267716  -  Run Bytes Received By Job
+	7276621  -  Total Bytes Sent By Job
+	906267716  -  Total Bytes Received By Job
+	Partitionable Resources :      Usage  Request Allocated 
+	   Cpus                 :       9.10       16        16 
+	   Disk (KB)            : 1016148    10485760  10485760 
+	   GPUs                 :                             0 
+	   Memory (MB)          :    6995       49152     49152 
+	   TimeExecute (s)      :     378                       
+	   TimeSlotBusy (s)     :     455                       
+...

@@ -1,0 +1,16 @@
+{
+  "jobs": "stress suite_release suite_patched suite_upstream",
+  "upstream": "e98924df14af65b926c6f4eed151232b418d9d49",
+  "pr454": "e92d71fbd83fd6e1dd9795655082ed95abdbcda5",
+  "branch": "93259c21df8ba631944a82ec9739eaf5105ae651",
+  "combined": "93259c21df8ba631944a82ec9739eaf5105ae651",
+  "lal_tarball": "/home/kailibryan.doney/dingo-speedups-runs/xphm/20261201T112915Z/lal_c788465ba5.tar.gz",
+  "image": "/home/kailibryan.doney/dingo-speedups-images/dingo-deps_recipe-8f44d79_cpu.sif",
+  "image_url": "osdf:///igwn/cit/staging/kailibryan.doney/containers/dingo-deps_recipe-8f44d79_cpu.sif",
+  "sync_commit": "1b8ace3ac76156b8c2539b57b8d61cdfb72f97e9",
+  "proposal": "/home/kailibryan.doney/dingo-speedups-runs/baseline/20261027T070059Z/out/network_samples.hdf5",
+  "model": "/home/kailibryan.doney/dingo_lensing_tutorial/materials/ex3_dingo_lensing_application/models/model_nonlensed.pt",
+  "event_data": "/home/kailibryan.doney/dingo_lensing_tutorial/materials/ex3_dingo_lensing_application/dingo_EXP2_nonlensed/data/label_data0_1384782888-63_generation_event_data.hdf5",
+  "priority": 200,
+  "launched_utc": "2026-12-01T11:29:39Z"
+}
