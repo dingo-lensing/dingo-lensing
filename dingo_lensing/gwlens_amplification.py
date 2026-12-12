@@ -1,64 +1,82 @@
-import numpy as np
+"""
+Amplification factors from the GWLENS package for axisymmetric lenses.
+
+This module exposes the ``get_model`` entry point expected by
+:mod:`dingo_lensing.lens_code_loader` for ``lens_model_code: gwlens``.
+The built-in lens models are a point mass (``gwlens_point``), a singular
+isothermal sphere (``gwlens_sis``), a cored isothermal sphere
+(``gwlens_cis``) and an NFW profile (``gwlens_nfw``).  Any other
+axisymmetric GWLENS lens can be used through ``gwlens_custom``.
+"""
+
 import importlib
 import inspect
 import math
 from typing import Dict
+
+import numpy as np
 from gwlens import solver1d
 
+# G * M_sun / c**3 in seconds.
+TSUN = 4.925490947641267e-06
 
-TSUN = 4.925490947641267e-06        
 
-
-
-#initialize the lens models
 def _point():
-    """
-    Build a point mass lens model for GWLENS 
+    """Build a GWLENS point-mass lens.
 
-    Returns:
-    object: A point mass lens model instance from gwlens.solver1d 
-
+    Returns
+    -------
+    object
+        GWLENS lens object for a point mass of unit mass.
     """
     return solver1d.point_mass(1.0)
 
-def _sis():
-    """
-    Build a singular isothermal sphere (SIS) lens model for GWLENS
 
-    Returns:
-    --------
-    object: A SIS lens model instance from gwlens.solver1d
+def _sis():
+    """Build a GWLENS singular isothermal sphere lens.
+
+    Returns
+    -------
+    object
+        GWLENS lens object for an SIS with unit normalisation.
     """
     return solver1d.sis(1.0)
 
+
 def _cis(rc):
-    """
-    Build a cored isothermal sphere (CIS) lens model for GWLENS
-    
-    Parameters:
+    """Build a GWLENS cored isothermal sphere lens.
+
+    Parameters
     ----------
-    rc :float
-        Core radius of the CIS lens model
-    Returns:
-    object: A CIS lens model instance from gwlens.solver1d
+    rc : float
+        Core radius in units of the Einstein radius.
+
+    Returns
+    -------
+    object
+        GWLENS lens object for a CIS with unit normalisation.
     """
     return solver1d.cis(1.0, rc)
 
+
 def _nfw(k):
-    """
-    Build a Navarro-Frenk-White (NFW) lens model for GWLENS
+    """Build a GWLENS Navarro-Frenk-White lens.
 
-    Parameters:
+    Parameters
     ----------
-    k :float
-        Concentration of the NFW lens model
+    k : float
+        NFW convergence parameter passed to ``solver1d.nfw``.
 
-    Returns:
-    object: A NFW lens model instance from gwlens.solver1d
+    Returns
+    -------
+    object
+        GWLENS lens object for an NFW profile.
     """
     return solver1d.nfw(k=k)
 
-_LENSES = {                                 
+
+# Model name -> (lens builder, names of its shape parameters).
+_LENSES = {
     "gwlens_point": (_point, ()),
     "gwlens_sis": (_sis, ()),
     "gwlens_cis": (_cis, ("rc",)),
@@ -67,11 +85,8 @@ _LENSES = {
 SUPPORTED_GWLENS_MODELS = tuple(_LENSES) + ("gwlens_custom",)
 
 
-
 class GWLENSmodels:
-    """
-    
-  Amplification factor F(f) of an axisymmetric GWLENS lens.
+    """Amplification factor F(f) of an axisymmetric GWLENS lens.
 
     Each instance evaluates the amplification factor for one sample at a
     time, following the ``resolve``/``compute`` interface described in
@@ -109,13 +124,17 @@ class GWLENSmodels:
     ------
     ValueError
         If ``accuracy`` is not ``"pe"`` or ``"high"``.
-    
-    
     """
 
-    def __init__(self, build, shape_parameters=(), f_min=20.0, f_max=1024.0, time_origin="first_image",accuracy="pe"):
-
-
+    def __init__(
+        self,
+        build,
+        shape_parameters=(),
+        f_min=20.0,
+        f_max=1024.0,
+        time_origin="first_image",
+        accuracy="pe",
+    ):
         if accuracy not in ("pe", "high"):
             raise ValueError("accuracy must be 'pe' or 'high'")
         self.build = build
@@ -123,31 +142,43 @@ class GWLENSmodels:
         self.PARAMETER_NAMES = {n: n for n in ("ML", "y") + self.shape}
         self.f_min = float(f_min)
         self.f_max = float(f_max)
-        self.solver_kw = dict(time_origin=None if time_origin in (None, "none", "None") else str(time_origin), n_workers=1, interpolate="auto", interp_tol=1e-6 if accuracy == "pe" else 1e-10)
+        if time_origin in (None, "none", "None"):
+            time_origin = None
+        else:
+            time_origin = str(time_origin)
+        self.solver_kw = dict(
+            time_origin=time_origin,
+            n_workers=1,
+            interpolate="auto",
+            interp_tol=1e-6 if accuracy == "pe" else 1e-10,
+        )
         if accuracy == "pe":
-            self.solver_kw.update(gwlens.solver1d.PE_SETTINGS)
+            self.solver_kw.update(solver1d.PE_SETTINGS)
 
-    def resolve(self, parameters: Dict[str, float], lens_model_defaults: Dict[str, float]) -> Dict[str, float]:
-        """
-        Take the lens parameters out of the sample (falling back to lens_model_defaults).
+    def resolve(
+        self,
+        parameters: Dict[str, float],
+        lens_model_defaults: Dict[str, float],
+    ) -> Dict[str, float]:
+        """Take the lens parameters out of a sample.
 
         Parameters
         ----------
         parameters : dict of str to float
-            Dictionary of lens parameters read from a sample.
+            Sample parameters.  The lens parameters are removed from it.
         lens_model_defaults : dict of str to float
-            Dictionary of default lens parameters.  
-        
+            Values used for parameters missing from ``parameters``.
+
         Returns
         -------
         dict of str to float
-            Dictionary of lens parameters with internal names, ready to be
-        
-        Raises  
+            The resolved lens parameters, keyed by internal name.
+
+        Raises
         ------
         ValueError
-            If a required parameter is missing from both the sample and the defaults.
-        
+            If a parameter is in neither ``parameters`` nor
+            ``lens_model_defaults``.
         """
         out = {}
         for internal, standard in self.PARAMETER_NAMES.items():
@@ -155,41 +186,43 @@ class GWLENSmodels:
             if value is None:
                 value = lens_model_defaults.get(standard)
             if value is None:
-                raise ValueError(f"GWLENS: no '{standard}' in the sample or in lens_model_defaults")
+                raise ValueError(
+                    f"GWLENS: no '{standard}' in the sample or in "
+                    "lens_model_defaults"
+                )
             out[internal] = float(value)
         return out
 
-    def compute(self, frequency_array: np.ndarray, resolved: Dict[str, float]) -> np.ndarray:
+    def compute(
+        self, frequency_array: np.ndarray, resolved: Dict[str, float]
+    ) -> np.ndarray:
+        """Evaluate the amplification factor on a frequency grid.
 
-        """
-        Compute the amplification factor for a given frequency array and resolved lens parameters.  
-
-        Parameters:
+        Parameters
         ----------
-        frequency_array : np.ndarray
-            Array of frequencies in Hz at which to compute the amplification factor.
+        frequency_array : numpy.ndarray
+            Frequencies in Hz.
         resolved : dict of str to float
-            Dictionary of resolved lens parameters with internal names.
+            Lens parameters as returned by :meth:`resolve`.
 
-        Returns:
+        Returns
         -------
-        np.ndarray
-            Array of complex amplification factors corresponding to the input frequency array.
-            It is computed using the GWLENS solver with the specified lens model and parameters.
-            And a complex conjugate is returned to match the expected output in lal-convention.  
-        
-        """ 
-   
-        
+        numpy.ndarray
+            Complex amplification factor at each frequency.  It is the
+            complex conjugate of the GWLENS result, to match the Fourier
+            sign convention used by DINGO-Lensing.
+        """
+        # Dimensionless frequency w = 8 pi G M_Lz f / c**3.
         w = 8 * math.pi * TSUN * resolved["ML"] * frequency_array
         lens = self.build(*(resolved[p] for p in self.shape))
-        F = solver1d.amplification(w, abs(resolved["y"]), lens, **self.solver_kw)
+        F = solver1d.amplification(
+            w, abs(resolved["y"]), lens, **self.solver_kw
+        )
         return np.conj(F)
 
 
 def get_model(amplification_factor_function: str, **lens_model_settings):
-    """
-    Get a GWLENS lens model based on the specified amplification factor function and lens model settings.
+    """Construct the GWLENS model for one amplification function.
 
     Parameters
     ----------
@@ -219,16 +252,21 @@ def get_model(amplification_factor_function: str, **lens_model_settings):
         s = dict(lens_model_settings)
         path = s.pop("lens_function", None)
         if path is None:
-            raise ValueError("gwlens_custom needs lens_model_settings.lens_function (dotted path of build(*shape))")
-        
+            raise ValueError(
+                "gwlens_custom needs lens_model_settings.lens_function "
+                "(dotted path of build(*shape))"
+            )
         module, attr = str(path).rsplit(".", 1)
         build = getattr(importlib.import_module(module), attr)
-        shape = tuple(s.pop("shape_parameters", list(inspect.signature(build).parameters)))
-        
+        default_shape = list(inspect.signature(build).parameters)
+        shape = tuple(s.pop("shape_parameters", default_shape))
         return GWLENSmodels(build, shape, **s)
-    
+
     if name not in _LENSES:
-        raise ValueError(f"Unsupported GWLENS model '{name}'. Available models: {', '.join(SUPPORTED_GWLENS_MODELS)}.")
-    
+        raise ValueError(
+            f"Unsupported GWLENS model '{name}'. Available models: "
+            f"{', '.join(SUPPORTED_GWLENS_MODELS)}."
+        )
+
     build, shape = _LENSES[name]
     return GWLENSmodels(build, shape, **lens_model_settings)
