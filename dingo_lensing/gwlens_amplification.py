@@ -16,6 +16,7 @@ from typing import Dict
 
 import numpy as np
 from gwlens import solver1d
+
 # G * M_sun / c**3 in seconds.
 TSUN = 4.925490947641267e-06
 
