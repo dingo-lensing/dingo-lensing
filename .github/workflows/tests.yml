@@ -42,6 +42,10 @@ jobs:
           cache-dependency-path: pyproject.toml
 
       - name: Install DINGO-lensing and test dependencies
+        env:
+          # python-ligo-lw and ligo-segments (via bilby_pipe) have no
+          # Python 3.13 wheels and their C code fails under GCC >= 14.
+          CFLAGS: "-Wno-error=int-conversion"
         run: |
           python -m pip install --upgrade pip
           # CPU-only PyTorch keeps the download small (dingo-gw depends on it).
