@@ -16,7 +16,6 @@ from typing import Dict
 
 import numpy as np
 from gwlens import solver1d
-
 # G * M_sun / c**3 in seconds.
 TSUN = 4.925490947641267e-06
 
@@ -270,3 +269,4 @@ def get_model(amplification_factor_function: str, **lens_model_settings):
 
     build, shape = _LENSES[name]
     return GWLENSmodels(build, shape, **lens_model_settings)
+

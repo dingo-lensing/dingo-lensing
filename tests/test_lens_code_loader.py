@@ -46,3 +46,5 @@ def test_unknown_lens_code_raises():
 def test_unknown_gwlens_function_raises():
     with pytest.raises(ValueError, match="Unsupported GWLENS model"):
         load_amplification_model("gwlens", "gwlens_unknown")
+
+

@@ -172,3 +172,5 @@ def test_custom_model_explicit_shape_parameters():
     )
     assert model.shape == ()
     assert model.solver_kw["interp_tol"] == 1e-10
+
+
