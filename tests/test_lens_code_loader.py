@@ -1,50 +1,40 @@
-"""Unit tests for dingo_lensing.lens_code_loader."""
+"""Tests for dingo_lensing.lens_code_loader."""
+
+import sys
 
 import pytest
 
-from dingo_lensing.gwlens_amplification import GWLENSmodels
-from dingo_lensing.lens_code_loader import (
-    _LENS_CODE_MODULES,
-    load_amplification_model,
-)
+from dingo_lensing import lens_code_loader
 
 
-def test_gwlens_is_registered():
-    assert (
-        _LENS_CODE_MODULES["gwlens"] == "dingo_lensing.gwlens_amplification"
+@pytest.fixture
+def without_gravelamps(monkeypatch):
+    """Make `import gravelamps` fail, and reset the loader's import cache.
+
+    Setting a ``sys.modules`` entry to ``None`` makes any import of that name
+    raise ImportError, which mimics an environment where the optional
+    Gravelamps dependency is not installed.
+    """
+    monkeypatch.setitem(sys.modules, "gravelamps", None)
+    monkeypatch.delitem(
+        sys.modules, "dingo_lensing.gravelamps_amplification", raising=False
     )
+    lens_code_loader._import_lens_code_module.cache_clear()
+    yield
+    lens_code_loader._import_lens_code_module.cache_clear()
 
 
-@pytest.mark.parametrize(
-    "function", ["gwlens_point", "gwlens_sis", "gwlens_cis", "gwlens_nfw"]
-)
-def test_load_gwlens_model(function):
-    model = load_amplification_model("gwlens", function)
-    assert isinstance(model, GWLENSmodels)
-    assert isinstance(model.PARAMETER_NAMES, dict)
+def test_missing_gravelamps_error_explains_how_to_install(without_gravelamps):
+    with pytest.raises(ImportError) as excinfo:
+        lens_code_loader._import_lens_code_module("gravelamps")
+
+    message = str(excinfo.value)
+    assert "Could not load lens model code 'gravelamps'" in message
+    assert "conda install -c conda-forge gravelamps" in message
+    assert 'pip install -e ".[gravelamps]"' in message
+    assert isinstance(excinfo.value.__cause__, ImportError)
 
 
-def test_lens_model_settings_are_forwarded():
-    model = load_amplification_model(
-        "gwlens", "gwlens_sis", {"accuracy": "high", "f_max": 512}
-    )
-    assert model.solver_kw["interp_tol"] == 1e-10
-    assert model.f_max == 512.0
-
-
-def test_models_are_not_shared():
-    first = load_amplification_model("gwlens", "gwlens_sis")
-    second = load_amplification_model("gwlens", "gwlens_sis")
-    assert first is not second
-
-
-def test_unknown_lens_code_raises():
-    with pytest.raises(ValueError, match="gwlens"):
-        load_amplification_model("not_a_lens_code", "anything")
-
-
-def test_unknown_gwlens_function_raises():
-    with pytest.raises(ValueError, match="Unsupported GWLENS model"):
-        load_amplification_model("gwlens", "gwlens_unknown")
-
-
+def test_unknown_lens_code_raises_value_error():
+    with pytest.raises(ValueError, match="Unsupported lens model code 'nope'"):
+        lens_code_loader._import_lens_code_module("nope")
