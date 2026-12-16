@@ -12,8 +12,8 @@ def without_gravelamps(monkeypatch):
     """Make `import gravelamps` fail, and reset the loader's import cache.
 
     Setting a ``sys.modules`` entry to ``None`` makes any import of that name
-    raise ImportError, which mimics an environment where the optional
-    Gravelamps dependency is not installed.
+    raise ImportError, which mimics an environment where Gravelamps is not
+    installed.
     """
     monkeypatch.setitem(sys.modules, "gravelamps", None)
     monkeypatch.delitem(
@@ -24,14 +24,13 @@ def without_gravelamps(monkeypatch):
     lens_code_loader._import_lens_code_module.cache_clear()
 
 
-def test_missing_gravelamps_error_explains_how_to_install(without_gravelamps):
+def test_missing_gravelamps_raises_import_error(without_gravelamps):
     with pytest.raises(ImportError) as excinfo:
         lens_code_loader._import_lens_code_module("gravelamps")
 
     message = str(excinfo.value)
     assert "Could not load lens model code 'gravelamps'" in message
-    assert "conda install -c conda-forge gravelamps" in message
-    assert 'pip install -e ".[gravelamps]"' in message
+    assert "Install its required dependencies." in message
     assert isinstance(excinfo.value.__cause__, ImportError)
 
 
