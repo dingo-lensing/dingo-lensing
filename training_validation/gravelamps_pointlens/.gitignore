@@ -1,0 +1,9 @@
+# Keep the directory layout in Git and leave run data on the machine.
+/inputs/**
+/runs/**
+!/inputs/**/
+!/runs/**/
+!.gitkeep
+
+.DS_Store
+.gitkeep
