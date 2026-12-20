@@ -79,22 +79,28 @@ jobs:
         run: python -m pip list
 
       - name: Run the test suite
-        shell: bash -el {0}
+        # Not a login shell (no `-l`): with `bash -el`, the step reported exit
+        # code 1 after "27 passed" in PR #25, although pytest succeeded. Call
+        # the conda env's interpreter directly instead of relying on profile
+        # activation, so the step's status is exactly pytest's.
+        shell: bash -e {0}
         env:
           OMP_NUM_THREADS: "2"
           OPENBLAS_NUM_THREADS: "2"
           MPLBACKEND: Agg
         run: |
-          export LD_LIBRARY_PATH="$CONDA_PREFIX/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          ENV_PREFIX="$CONDA/envs/lensing-tests"
+          export LD_LIBRARY_PATH="$ENV_PREFIX/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
           set +e
-          python -m pytest -v --color=yes
+          "$ENV_PREFIX/bin/python" -m pytest -v --color=yes
           rc=$?
           set -e
+          echo "pytest exit code: $rc"
           if [ "$rc" -eq 5 ]; then
             echo "::warning::pytest collected no tests. CONTRIBUTING.md asks that new functionality be accompanied by unit tests under tests/."
-            exit 0
+            rc=0
           fi
-          exit $rc
+          exit "$rc"
 
       - name: Build and inspect the standard wheel
         shell: bash -el {0}
