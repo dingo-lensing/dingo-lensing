@@ -12,11 +12,16 @@ dependencies = [
     "gwpy",
     "lalsuite>=7.21",
     "bilby==2.6.0",
-    "bilby_pipe==1.8.0",
-    "configargparse<1.7.6",  # >=1.7.6 breaks bilby_pipe 1.8.0 INI parsing
+    # bilby_pipe 1.8.0 needs python-ligo-lw/ligo-segments, which have no
+    # Python 3.13 wheels and fail to compile; 1.8.1 uses igwn-ligolw instead.
+    "bilby_pipe==1.8.0; python_version < '3.13'",
+    "bilby_pipe==1.8.1; python_version >= '3.13'",
+    # configargparse >= 1.7.6 returns (stream, label) tuples and breaks
+    # bilby_pipe 1.8.0 INI parsing.
+    "configargparse<1.7.6",
     "dingo-gw==0.10.3",
+    "gwlens==0.2.0",
     "modwaveforms@https://api.github.com/repos/ezquiaga/modwaveforms/tarball/fa692172c831160e9e615689caf6ed045f60a494",
-    "gravelamps@https://git.ligo.org/link/pre-merger-software/gravelamps/-/archive/5545fa16561db99d02aff404b3282fc85be6ff7b/gravelamps-5545fa16561db99d02aff404b3282fc85be6ff7b.tar.gz",
 ]
 requires-python = ">=3.10,<3.14"
 authors = [
@@ -48,6 +53,10 @@ dingo_lensing_pipe_importance_sampling = "dingo_lensing.pipe.importance_sampling
 dingo_lensing_result = "dingo_lensing.pipe.dingo_result:main"
 
 [project.optional-dependencies]
+# Gravelamps needs its C++ libraries built first; see README.md.
+gravelamps = [
+    "gravelamps@https://git.ligo.org/link/pre-merger-software/gravelamps/-/archive/5545fa16561db99d02aff404b3282fc85be6ff7b/gravelamps-5545fa16561db99d02aff404b3282fc85be6ff7b.tar.gz",
+]
 test = [
     "pytest",
 ]
