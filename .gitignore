@@ -26,3 +26,6 @@ cache/
 envs/
 tmp/
 dist/
+
+# tests kept locally, not tracked on this branch
+tests/

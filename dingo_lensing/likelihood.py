@@ -5,7 +5,10 @@ from .waveform_generator import (
     split_waveform_settings,
 )
 
+
 class StationaryGaussianLensedGWLikelihood(StationaryGaussianGWLikelihood):
+    """Stationary Gaussian GW likelihood evaluated with lensed waveforms."""
+
     def __init__(self, wfg_kwargs, *args, **kwargs):
         """Initialize the likelihood with separate lens constructor keys."""
         base, _ = split_waveform_settings(wfg_kwargs)

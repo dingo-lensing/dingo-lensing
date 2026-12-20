@@ -13,6 +13,7 @@ dependencies = [
     "lalsuite>=7.21",
     "bilby==2.6.0",
     "bilby_pipe==1.8.0",
+    "configargparse<1.7.6",  # >=1.7.6 breaks bilby_pipe 1.8.0 INI parsing
     "dingo-gw==0.10.3",
     "modwaveforms@https://api.github.com/repos/ezquiaga/modwaveforms/tarball/fa692172c831160e9e615689caf6ed045f60a494",
     "gravelamps@https://git.ligo.org/link/pre-merger-software/gravelamps/-/archive/5545fa16561db99d02aff404b3282fc85be6ff7b/gravelamps-5545fa16561db99d02aff404b3282fc85be6ff7b.tar.gz",

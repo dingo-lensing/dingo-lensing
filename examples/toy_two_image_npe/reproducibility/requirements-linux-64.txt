@@ -17,7 +17,7 @@ cffi==2.1.1
 charset-normalizer==3.5.2
 click==8.5.0
 cloudpickle==3.1.2
-ConfigArgParse==1.8.0
+ConfigArgParse==1.7.5
 contourpy==1.4.0
 corner==2.3.0
 cryptography==50.0.2
