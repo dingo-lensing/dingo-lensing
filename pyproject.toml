@@ -52,6 +52,14 @@ dingo_lensing_result = "dingo_lensing.pipe.dingo_result:main"
 gravelamps = [
     "gravelamps@git+https://git.ligo.org/link/pre-merger-software/gravelamps.git",
 ]
+# GPU likelihood backend (dingo_lensing.jax_backend). For CUDA 13 GPUs install
+# "jax[cuda13]" alongside. The backend compiles a small C shim against the
+# installed lalsuite on first use: it needs gcc and, once, network access to
+# fetch the matching LAL headers (cached in ~/.cache/dingo_lensing_lalxphm).
+jax = [
+    "jax>=0.8.2",
+    "zstandard",
+]
 test = [
     "pytest",
 ]
